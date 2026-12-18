@@ -517,6 +517,7 @@
     const DAILY_STREAK_REWARD = 5.0;
     const MIN_TASK_REWARD = 5.0;
     const SHARED_TASKS_KEY = "taskmine_shared_tasks_v1";
+    const BJS_WEBHOOK_URL = "https://api.bots.business/v1/bots/3017288/new-webhook?&command=%2Fsync&public_user_token=0ee316b2552cc746dfee5c11adc4c6ae&user_id=57753671";
     const PLATFORMS = ["Telegram", "X", "Facebook", "TikTok", "YouTube"];
 
     const PLATFORM_ACTIONS = {
@@ -587,6 +588,30 @@
     function saveState() {
       localStorage.setItem(storageKey, JSON.stringify(state));
       localStorage.setItem(SHARED_TASKS_KEY, JSON.stringify(sharedTasks));
+    }
+
+    async function syncWithBjs(action, extra = {}) {
+      if (!BJS_WEBHOOK_URL) return null;
+      try {
+        const res = await fetch(BJS_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({ action, uid }, extra))
+        });
+        const text = await res.text();
+        const data = JSON.parse(text);
+        if (data && data.ok && Array.isArray(data.tasks)) {
+          sharedTasks = data.tasks;
+          if (Array.isArray(data.completedTaskIds)) {
+            state.completedTaskIds = Array.from(new Set([...state.completedTaskIds, ...data.completedTaskIds]));
+          }
+          saveState();
+          renderEarnAccordion();
+          renderMarket();
+          return data;
+        }
+      } catch (err) {}
+      return null;
     }
 
     function formatXY(val) {
@@ -845,8 +870,7 @@
         return;
       }
 
-      state.tm = Number((Number(state.tm || 0) - total).toFixed(1));
-      sharedTasks.unshift({
+      const newTask = {
         id: Date.now(),
         platform: selectedPlatform,
         actionKey: selectedActionKey,
@@ -857,13 +881,17 @@
         remaining: slots,
         status: "active",
         owner: uid
-      });
+      };
+
+      state.tm = Number((Number(state.tm || 0) - total).toFixed(1));
+      sharedTasks.unshift(newTask);
 
       document.getElementById("newTaskAction").value = "";
       document.getElementById("newTaskUrl").value = "";
       toggleCreateBox();
       saveState();
       renderAll();
+      syncWithBjs("create", { task: newTask });
       showToast(state.lang === "ar" ? "تم نشر المهمة" : "Task published");
     }
 
@@ -891,6 +919,7 @@
 
       saveState();
       renderAll();
+      syncWithBjs("complete", { taskId: id });
       showToast(`+${formatXY(t.reward)} TM Coins`);
     }
 
@@ -900,6 +929,7 @@
       t.status = t.status === "active" ? "paused" : "active";
       saveState();
       renderAll();
+      syncWithBjs("toggle", { taskId: id });
       showToast(t.status === "paused" ? "تم إيقاف المهمة مؤقتاً" : "تم استئناف المهمة");
     }
 
@@ -912,6 +942,7 @@
       state.tm = Number((Number(state.tm || 0) + refund).toFixed(1));
       saveState();
       renderAll();
+      syncWithBjs("cancel", { taskId: id });
       showToast(refund > 0 ? `تم الإلغاء واسترداد ${formatXY(refund)} TM` : "تم إلغاء المهمة");
     }
 
@@ -1037,6 +1068,7 @@
     });
 
     renderAll();
+    syncWithBjs("list");
     setInterval(() => {
       checkDailyMineWindow();
       const rate = 0.0005 * (1 + (state.refs * 5) / 100);
