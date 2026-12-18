@@ -17,7 +17,6 @@
       --text: #f7f2e7;
       --muted: #b5a88d;
       --ok: #38d399;
-      --danger: #f87171;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -110,7 +109,7 @@
     .btn {
       border: none;
       border-radius: 12px;
-      padding: 8px 14px;
+      padding: 9px 14px;
       font-weight: 800;
       font-size: 13px;
       cursor: pointer;
@@ -163,6 +162,15 @@
     .earn-banner h3 { margin: 0 0 6px; font-size: 18px; color: var(--gold-bright); }
     .earn-banner p { margin: 0; font-size: 13px; color: var(--text); line-height: 1.5; }
 
+    .empty-state {
+      text-align: center;
+      padding: 26px 14px;
+      border-radius: 14px;
+      border: 1px dashed rgba(240, 190, 74, 0.25);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
     .mine-hero {
       display: flex;
       flex-direction: column;
@@ -182,26 +190,44 @@
       align-items: center;
       justify-content: center;
       margin: 8px 0 12px;
+      position: relative;
+      overflow: hidden;
     }
     .coin-ring img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       border-radius: 50%;
+      position: relative;
+      z-index: 2;
+    }
+    .coin-fallback {
+      position: absolute;
+      inset: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffe69e, #d49b27 65%, #7c560d);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1c1303;
+      font-weight: 900;
+      font-size: 20px;
+      z-index: 1;
     }
     .tel-counter { font-size: 26px; font-weight: 900; color: var(--gold-bright); direction: ltr; }
 
     .market-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .withdraw-struck {
-      text-decoration: line-through;
-      color: var(--danger);
-      border: 1px dashed rgba(248, 113, 113, 0.45);
-      background: rgba(248, 113, 113, 0.08);
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-size: 12.5px;
-      font-weight: 700;
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field, .select {
+      width: 100%;
+      background: #0d0a06;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
     }
+    .full { grid-column: 1 / -1; }
 
     .task-item {
       background: var(--card-2);
@@ -213,6 +239,17 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+    }
+    .task-tag {
+      display: inline-block;
+      font-size: 11px;
+      color: var(--gold-bright);
+      background: var(--gold-dim);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-bottom: 4px;
+      font-weight: 700;
     }
 
     .nav {
@@ -320,14 +357,14 @@
       </div>
     </section>
 
-    <!-- 2. اكسب -->
+    <!-- 2. اكسب (بدون منصات أو مهام افتراضية) -->
     <section class="page" id="page-earn">
       <div class="earn-banner">
         <h3>⚡ اكسب</h3>
-        <p>ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين — نفّذ المهام اليومية وارفع دخلك.</p>
+        <p>ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين.</p>
       </div>
       <div class="card">
-        <div class="section-title">المهام المتاحة</div>
+        <div class="section-title">المهام النشطة</div>
         <div id="earnTasks"></div>
       </div>
     </section>
@@ -338,8 +375,8 @@
         <div style="font-weight:800;color:var(--gold);">Telegram coins</div>
         <div class="tel-counter" id="telCounter">0.0000</div>
         <div class="coin-ring">
-          <!-- ضع صورة الرمز الذهبي المرفقة باسم telegram-coin.jpg بجانب index.html -->
-          <img src="telegram-coin.jpg" alt="TELEGRAM COINS" onerror="this.style.display='none';" />
+          <div class="coin-fallback">TELEGRAM COINS</div>
+          <img src="telegram-coin.jpg" alt="TELEGRAM COINS" onerror="this.remove();" />
         </div>
         <div class="sub-note" id="mineRateText">معدل التعدين: +0.0010 TEL / ثانية</div>
       </div>
@@ -353,7 +390,7 @@
       </div>
     </section>
 
-    <!-- 4. السوق -->
+    <!-- 4. السوق (نظام إنشاء المهام الكامل) -->
     <section class="page" id="page-market">
       <div class="card">
         <div class="balance-top">
@@ -365,16 +402,30 @@
         </div>
         <div class="market-actions">
           <button class="btn" onclick="topUpMarket()">+ شحن</button>
-          <span class="withdraw-struck">سحب (ملغى)</span>
         </div>
       </div>
 
       <div class="card">
         <div class="section-title">إنشاء مهمة جديدة</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input id="newTaskTitle" placeholder="عنوان المهمة (مثال: متابعة قناة)" style="flex:1;min-width:180px;background:#0d0a06;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px;" />
-          <button class="btn" onclick="createTask()">نشر</button>
+        <div class="form-grid">
+          <select id="taskPlatform" class="select full">
+            <option value="Telegram">Telegram</option>
+            <option value="X">X</option>
+            <option value="Facebook">Facebook</option>
+            <option value="TikTok">TikTok</option>
+            <option value="YouTube">YouTube</option>
+          </select>
+          <input id="newTaskTitle" class="field full" placeholder="عنوان المهمة (مثال: اشتراك في القناة)" />
+          <input id="newTaskUrl" class="field full" placeholder="رابط المهمة (https://...)" />
+          <input id="newTaskReward" class="field" type="number" min="1" value="10" placeholder="المكافأة TM" />
+          <input id="newTaskSlots" class="field" type="number" min="1" value="10" placeholder="عدد المنفذين" />
+          <button class="btn full" onclick="createTask()">نشر المهمة في اكسب</button>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">مهامي المنشورة</div>
+        <div id="marketTasks"></div>
       </div>
     </section>
 
@@ -419,7 +470,7 @@
     const uid = params.get("uid") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || OWNER_ID;
     const isOwner = String(uid) === OWNER_ID || params.get("admin") === "1";
 
-    const storageKey = "taskmine_state_" + uid;
+    const storageKey = "taskmine_state_v3_" + uid;
     const defaultState = {
       tm: isOwner ? 10000 : 0,
       tel: Number(params.get("tel") || 0),
@@ -427,16 +478,12 @@
       streak: 0,
       lastClaim: 0,
       linked: { Telegram: true, X: false, Facebook: false, TikTok: false, YouTube: false },
-      tasks: [
-        { id: 1, title: "انضم إلى قناة Telegram الرسمية", reward: 15, done: false },
-        { id: 2, title: "تابع الحساب على X وأعد النشر", reward: 20, done: false },
-        { id: 3, title: "شاهد فيديو YouTube التعريفي", reward: 25, done: false }
-      ]
+      tasks: []
     };
 
     let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(storageKey) || "{}"));
     state.linked = Object.assign({}, defaultState.linked, state.linked || {});
-    state.tasks = Array.isArray(state.tasks) && state.tasks.length ? state.tasks : defaultState.tasks;
+    state.tasks = Array.isArray(state.tasks) ? state.tasks : [];
 
     function saveState() {
       localStorage.setItem(storageKey, JSON.stringify(state));
@@ -444,11 +491,12 @@
 
     function formatTM(val) {
       const num = Number(val) || 0;
-      if (isOwner && Math.abs(num - 10000) < 0.0001) return "10.000";
+      if (num === 0) return "0.0";
       if (num >= 1000) {
-        const parts = num.toFixed(num % 1 === 0 ? 0 : 1).split(".");
+        const fixed = Number.isInteger(num) ? String(num) : num.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+        const parts = fixed.split(".");
         parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-        return parts.join(".");
+        return parts.length > 1 ? parts.join(".") : parts[0] + ".000";
       }
       return num.toFixed(1);
     }
@@ -507,7 +555,7 @@
       }
       state.streak += 1;
       state.lastClaim = now;
-      state.tm = Number((state.tm + 10).toFixed(1));
+      state.tm = Number((state.tm + 10).toFixed(3));
       saveState();
       renderAll();
       showToast("تم تسجيل اليوم (+10 TM Coins)");
@@ -533,25 +581,49 @@
 
     function simulateReferral() {
       state.refs += 1;
-      state.tm = Number((state.tm + 5).toFixed(1));
+      state.tm = Number((state.tm + 5).toFixed(3));
       saveState();
       renderAll();
       showToast("تمت إضافة إحالة (+5 TM و +5% سرعة)");
     }
 
     function topUpMarket() {
-      state.tm = Number((state.tm + 25).toFixed(1));
+      state.tm = Number((state.tm + 25).toFixed(3));
       saveState();
       renderAll();
       showToast("تم شحن +25 TM Coins");
     }
 
     function createTask() {
-      const input = document.getElementById("newTaskTitle");
-      const title = input.value.trim();
-      if (!title) return;
-      state.tasks.unshift({ id: Date.now(), title, reward: 10, done: false });
-      input.value = "";
+      const platform = document.getElementById("taskPlatform").value;
+      const title = document.getElementById("newTaskTitle").value.trim();
+      const url = document.getElementById("newTaskUrl").value.trim();
+      const reward = Math.max(1, Number(document.getElementById("newTaskReward").value) || 10);
+      const slots = Math.max(1, Number(document.getElementById("newTaskSlots").value) || 10);
+
+      if (!title) {
+        showToast("أدخل عنوان المهمة أولاً");
+        return;
+      }
+      const totalCost = reward * slots;
+      if (state.tm < totalCost) {
+        showToast("رصيد TM غير كافٍ لنشر هذه المهمة");
+        return;
+      }
+
+      state.tm = Number((state.tm - totalCost).toFixed(3));
+      state.tasks.unshift({
+        id: Date.now(),
+        platform,
+        title,
+        url,
+        reward,
+        remaining: slots,
+        done: false
+      });
+
+      document.getElementById("newTaskTitle").value = "";
+      document.getElementById("newTaskUrl").value = "";
       saveState();
       renderAll();
       showToast("تم نشر المهمة في قسم اكسب");
@@ -559,12 +631,23 @@
 
     function completeTask(id) {
       const t = state.tasks.find(x => x.id === id);
-      if (!t || t.done) return;
+      if (!t || t.done || t.remaining <= 0) return;
+      if (t.url && /^https?:\/\//i.test(t.url)) {
+        window.open(t.url, "_blank", "noopener");
+      }
+      t.remaining -= 1;
       t.done = true;
-      state.tm = Number((state.tm + t.reward).toFixed(1));
+      state.tm = Number((state.tm + t.reward).toFixed(3));
       saveState();
       renderAll();
       showToast(`+${t.reward} TM Coins`);
+    }
+
+    function deleteTask(id) {
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast("تم حذف المهمة");
     }
 
     function copyInvite() {
@@ -599,17 +682,34 @@
       renderPlatforms("homePlatforms");
       renderPlatforms("accountPlatforms");
 
-      document.getElementById("earnTasks").innerHTML = state.tasks.map(t => `
-        <div class="task-item">
-          <div>
-            <div style="font-weight:700;font-size:13.5px;">${t.title}</div>
-            <div class="sub-note">+${t.reward} TM Coins</div>
-          </div>
-          <button class="btn ${t.done ? "ghost" : ""}" ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})">
-            ${t.done ? "مكتمل" : "تنفيذ"}
-          </button>
-        </div>
-      `).join("");
+      const activeTasks = state.tasks.filter(t => t.remaining > 0);
+      document.getElementById("earnTasks").innerHTML = activeTasks.length
+        ? activeTasks.map(t => `
+            <div class="task-item">
+              <div>
+                <span class="task-tag">${t.platform}</span>
+                <div style="font-weight:700;font-size:13.5px;">${t.title}</div>
+                <div class="sub-note">+${t.reward} TM Coins • متبقي ${t.remaining}</div>
+              </div>
+              <button class="btn ${t.done ? "ghost" : ""}" ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})">
+                ${t.done ? "مكتمل" : "تنفيذ"}
+              </button>
+            </div>
+          `).join("")
+        : `<div class="empty-state">لا توجد مهام نشطة حالياً</div>`;
+
+      document.getElementById("marketTasks").innerHTML = state.tasks.length
+        ? state.tasks.map(t => `
+            <div class="task-item">
+              <div>
+                <span class="task-tag">${t.platform}</span>
+                <div style="font-weight:700;font-size:13.5px;">${t.title}</div>
+                <div class="sub-note">المكافأة: ${t.reward} TM • المتبقي: ${t.remaining}</div>
+              </div>
+              <button class="btn ghost" onclick="deleteTask(${t.id})">حذف</button>
+            </div>
+          `).join("")
+        : `<div class="empty-state">لم تنشر أي مهام بعد</div>`;
 
       updateStreakTimer();
     }
