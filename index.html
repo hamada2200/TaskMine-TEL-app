@@ -117,6 +117,11 @@
       color: var(--ok);
       border: 1px solid rgba(56, 211, 153, 0.35);
     }
+    .btn.verify {
+      background: rgba(56, 211, 153, 0.16);
+      color: var(--ok);
+      border: 1px solid rgba(56, 211, 153, 0.45);
+    }
     .btn.ghost {
       background: transparent;
       color: var(--gold-bright);
@@ -271,6 +276,7 @@
     }
     .status-pill.active { background: rgba(56, 211, 153, 0.14); color: var(--ok); }
     .status-pill.paused { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+    .status-pill.completed { background: rgba(56, 211, 153, 0.18); color: var(--ok); border: 1px solid rgba(56, 211, 153, 0.35); }
     .status-pill.ended { background: rgba(181, 168, 141, 0.16); color: var(--muted); }
 
     .nav {
@@ -560,7 +566,7 @@
     const uid = params.get("uid") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || OWNER_ID;
     const isOwner = String(uid) === OWNER_ID || params.get("admin") === "1";
 
-    const storageKey = "taskmine_user_v9_" + uid;
+    const storageKey = "taskmine_user_v10_" + uid;
     const defaultState = {
       lang: "ar",
       tm: isOwner ? 1000.0 : 0.0,
@@ -571,11 +577,13 @@
       refs: Number(params.get("refs") || 0),
       streak: 0,
       lastClaim: 0,
-      completedTaskIds: []
+      completedTaskIds: [],
+      pendingVerifyIds: []
     };
 
     let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(storageKey) || "{}"));
     state.completedTaskIds = Array.isArray(state.completedTaskIds) ? state.completedTaskIds : [];
+    state.pendingVerifyIds = Array.isArray(state.pendingVerifyIds) ? state.pendingVerifyIds : [];
 
     let sharedTasks = JSON.parse(localStorage.getItem(SHARED_TASKS_KEY) || "[]");
     sharedTasks = Array.isArray(sharedTasks) ? sharedTasks : [];
@@ -584,6 +592,7 @@
     let selectedActionKey = "channel_join";
     let marketTab = "earn";
     let openAccordions = {};
+    let verifyingTaskId = null;
 
     function saveState() {
       localStorage.setItem(storageKey, JSON.stringify(state));
@@ -604,6 +613,7 @@
           sharedTasks = data.tasks;
           if (Array.isArray(data.completedTaskIds)) {
             state.completedTaskIds = Array.from(new Set([...state.completedTaskIds, ...data.completedTaskIds]));
+            state.pendingVerifyIds = state.pendingVerifyIds.filter(id => !state.completedTaskIds.includes(id));
           }
           saveState();
           renderEarnAccordion();
@@ -624,7 +634,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.remove("show"), 2300);
+      window._t = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
     function applyLangUI() {
@@ -726,7 +736,11 @@
             ? "يجب رفع البوت كمشرف في القناة للتحقق التلقائي (بدون لقطة شاشة)."
             : "Promote the bot to admin in the channel for auto-verification (no screenshot).";
         }
-        if (actionKey === "group_join") return "";
+        if (actionKey === "group_join") {
+          return state.lang === "ar"
+            ? "أضف البوت كمشرف في المجموعة لتمكين التحقق التلقائي من الانضمام."
+            : "Add the bot as admin in the group to enable automatic join verification.";
+        }
         if (actionKey === "bot_open") {
           return state.lang === "ar"
             ? "سيفتح المنفذ البوت/التطبيق المصغر بعد الضغط على start مع تأكيد الدخول تلقائياً."
@@ -762,6 +776,107 @@
       return state.completedTaskIds.includes(task.id);
     }
 
+    function isTaskPendingVerify(taskId) {
+      return state.pendingVerifyIds.includes(taskId);
+    }
+
+    function openTargetUrl(url) {
+      if (!url) return;
+      let target = String(url).trim();
+      if (/^@[A-Za-z0-9_]{3,}$/.test(target)) {
+        target = "https://t.me/" + target.slice(1);
+      } else if (/^t\.me\/\S+/i.test(target)) {
+        target = "https://" + target;
+      }
+      if (/^https?:\/\//i.test(target)) {
+        if (tg && typeof tg.openTelegramLink === "function" && /t\.me\//i.test(target)) {
+          tg.openTelegramLink(target);
+        } else {
+          window.open(target, "_blank", "noopener");
+        }
+      }
+    }
+
+    function startTask(id) {
+      const t = sharedTasks.find(x => x.id === id);
+      if (!t || t.status !== "active" || t.remaining <= 0) return;
+      if (t.owner === uid) {
+        showToast(state.lang === "ar" ? "لا يمكنك تنفيذ مهمتك الخاصة" : "You cannot complete your own task");
+        return;
+      }
+      if (t.platform !== "Telegram") {
+        showToast(state.lang === "ar" ? "اربط حساب المنصة أولاً لتفعيل التحقق التلقائي" : "Link platform account first for auto-verify");
+        return;
+      }
+      if (isTaskDoneByMe(t)) return;
+
+      openTargetUrl(t.url);
+      if (!state.pendingVerifyIds.includes(t.id)) {
+        state.pendingVerifyIds.push(t.id);
+        saveState();
+      }
+      renderEarnAccordion();
+      renderMarket();
+      showToast(state.lang === "ar" ? "بعد الانضمام اضغط على زر تحقق" : "After joining, tap Verify");
+    }
+
+    async function verifyTask(id) {
+      const t = sharedTasks.find(x => x.id === id);
+      if (!t || t.status !== "active" || t.remaining <= 0) return;
+      if (t.owner === uid) return;
+      if (isTaskDoneByMe(t)) return;
+      if (verifyingTaskId === id) return;
+
+      verifyingTaskId = id;
+      renderEarnAccordion();
+      renderMarket();
+
+      const res = await syncWithBjs("verify", {
+        taskId: t.id,
+        url: t.url,
+        actionKey: t.actionKey || "channel_join"
+      });
+
+      verifyingTaskId = null;
+
+      if (res && res.verified === true) {
+        state.pendingVerifyIds = state.pendingVerifyIds.filter(x => x !== t.id);
+        if (!state.completedTaskIds.includes(t.id)) {
+          state.completedTaskIds.push(t.id);
+        }
+        state.tm = Number((Number(state.tm || 0) + Number(t.reward || 0)).toFixed(1));
+        saveState();
+        renderAll();
+        showToast(`تم التحقق! +${formatXY(t.reward)} TM Coins`);
+      } else {
+        renderEarnAccordion();
+        renderMarket();
+        showToast(
+          (res && res.message) ||
+          (state.lang === "ar"
+            ? "لم يتم التحقق من الانضمام بعد — تأكد من الانضمام ثم أعد المحاولة"
+            : "Membership not verified yet — join and try again")
+        );
+      }
+    }
+
+    function renderTaskActionButtons(t, compact = false) {
+      const sm = compact ? " sm" : "";
+      if (isTaskDoneByMe(t)) {
+        return `<button class="btn${sm} connected" disabled>${state.lang === "ar" ? "تم" : "Done"}</button>`;
+      }
+      if (verifyingTaskId === t.id) {
+        return `<button class="btn${sm} verify" disabled>${state.lang === "ar" ? "جاري التحقق..." : "Verifying..."}</button>`;
+      }
+      if (isTaskPendingVerify(t.id)) {
+        return `
+          <button class="btn${sm} ghost" onclick="startTask(${t.id})">${state.lang === "ar" ? "فتح" : "Open"}</button>
+          <button class="btn${sm} verify" onclick="verifyTask(${t.id})">${state.lang === "ar" ? "تحقق" : "Verify"}</button>
+        `;
+      }
+      return `<button class="btn${sm}" onclick="startTask(${t.id})">${state.lang === "ar" ? "تنفيذ" : "Do"}</button>`;
+    }
+
     function renderEarnAccordion() {
       document.getElementById("earnAccordion").innerHTML = PLATFORMS.map(p => {
         const list = sharedTasks.filter(t => t.platform === p && t.status === "active" && t.remaining > 0 && t.owner !== uid);
@@ -773,19 +888,16 @@
               <span>${isOpen ? "▲" : "▼"}</span>
             </div>
             <div class="acc-body">
-              ${list.length ? list.map(t => {
-                const done = isTaskDoneByMe(t);
-                return `
-                  <div class="task-item">
-                    <div>
-                      <div style="font-weight:700;font-size:13.5px;">${t.title}</div>
-                    </div>
-                    <div class="task-actions">
-                      <span class="reward-badge">+${formatXY(t.reward)}</span>
-                      <button class="btn ${done ? "connected" : ""}" ${done ? "disabled" : ""} onclick="completeTask(${t.id})">${done ? (state.lang === "ar" ? "تم" : "Done") : (state.lang === "ar" ? "تنفيذ" : "Do")}</button>
-                    </div>
-                  </div>`;
-              }).join("") : `<div class="empty-txt">${state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks"}</div>`}
+              ${list.length ? list.map(t => `
+                <div class="task-item">
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px;">${t.title}</div>
+                  </div>
+                  <div class="task-actions">
+                    <span class="reward-badge">+${formatXY(t.reward)}</span>
+                    ${renderTaskActionButtons(t, false)}
+                  </div>
+                </div>`).join("") : `<div class="empty-txt">${state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks"}</div>`}
             </div>
           </div>`;
       }).join("");
@@ -895,34 +1007,6 @@
       showToast(state.lang === "ar" ? "تم نشر المهمة" : "Task published");
     }
 
-    function completeTask(id) {
-      const t = sharedTasks.find(x => x.id === id);
-      if (!t || t.status !== "active" || t.remaining <= 0) return;
-      if (t.owner === uid) {
-        showToast(state.lang === "ar" ? "لا يمكنك تنفيذ مهمتك الخاصة" : "You cannot complete your own task");
-        return;
-      }
-      if (t.platform !== "Telegram") {
-        showToast(state.lang === "ar" ? "اربط حساب المنصة أولاً لتفعيل التحقق التلقائي" : "Link platform account first for auto-verify");
-        return;
-      }
-      if (isTaskDoneByMe(t)) return;
-
-      if (t.url && /^https?:\/\//i.test(t.url)) {
-        window.open(t.url, "_blank", "noopener");
-      }
-
-      t.remaining -= 1;
-      if (t.remaining <= 0) t.status = "completed";
-      state.completedTaskIds.push(t.id);
-      state.tm = Number((Number(state.tm || 0) + Number(t.reward || 0)).toFixed(1));
-
-      saveState();
-      renderAll();
-      syncWithBjs("complete", { taskId: id });
-      showToast(`+${formatXY(t.reward)} TM Coins`);
-    }
-
     function toggleTaskStatus(id) {
       const t = sharedTasks.find(x => x.id === id && x.owner === uid);
       if (!t || t.status === "cancelled" || t.status === "completed") return;
@@ -956,25 +1040,28 @@
 
       document.getElementById("marketTaskList").innerHTML = list.length
         ? list.map(t => {
-            const done = isTaskDoneByMe(t);
+            const isCompleted = t.status === "completed" || (t.remaining === 0 && t.status !== "cancelled");
+            const shownCount = isCompleted ? t.totalSlots : Math.max(0, t.totalSlots - t.remaining);
             const statusLabel = t.status === "active"
               ? (state.lang === "ar" ? "نشطة" : "Active")
               : t.status === "paused"
                 ? (state.lang === "ar" ? "متوقفة" : "Paused")
-                : (state.lang === "ar" ? "منتهية" : "Ended");
-            const statusClass = t.status === "active" ? "active" : (t.status === "paused" ? "paused" : "ended");
+                : isCompleted
+                  ? (state.lang === "ar" ? "مكتملة" : "Completed")
+                  : (state.lang === "ar" ? "ملغاة" : "Cancelled");
+            const statusClass = t.status === "active" ? "active" : (t.status === "paused" ? "paused" : (isCompleted ? "completed" : "ended"));
 
             return `
               <div class="task-item">
                 <div>
                   <div style="font-weight:800;font-size:14px;">${t.title}</div>
-                  <div class="sub-note">${t.platform} • ${t.remaining}/${t.totalSlots}</div>
+                  <div class="sub-note">${t.platform} • ${shownCount}/${t.totalSlots}</div>
                   ${marketTab === "mine" ? `<span class="status-pill ${statusClass}">${statusLabel}</span>` : ""}
                 </div>
                 <div class="task-actions">
                   <span class="reward-badge">+${formatXY(t.reward)}</span>
                   ${marketTab === "earn"
-                    ? `<button class="btn ${done ? "connected" : ""}" ${done ? "disabled" : ""} onclick="completeTask(${t.id})">${done ? "تم" : "تنفيذ"}</button>`
+                    ? renderTaskActionButtons(t, false)
                     : `
                       ${(t.status === "active" || t.status === "paused")
                         ? `<button class="btn sm ghost" onclick="toggleTaskStatus(${t.id})">${t.status === "active" ? "إيقاف" : "تشغيل"}</button>
