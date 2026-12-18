@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaskMine TEL</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --border: #22304d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #22c55e;
+      --primary-dark: #052e16;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 16px 92px;
+      min-height: 100vh;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #22c55e, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #052e16;
+      font-size: 16px;
+    }
+    .lang-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .label { font-size: 12px; color: var(--muted); }
+    .val { font-size: 22px; font-weight: 800; margin-top: 6px; }
+    .val-tm { color: var(--gold); }
+    .val-tel { color: var(--accent); }
+    .badge {
+      display: none;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .mine-ring {
+      width: 170px;
+      height: 170px;
+      margin: 14px auto;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, rgba(56,189,248,0.18), rgba(34,197,94,0.06) 60%, transparent 72%);
+      border: 3px solid rgba(56, 189, 248, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.15);
+    }
+    .mine-rate {
+      font-size: 12px;
+      color: var(--primary);
+      margin-top: 6px;
+      font-weight: 700;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--primary);
+      color: var(--primary-dark);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .task-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .task-btn {
+      width: auto;
+      min-width: 92px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      color: var(--text);
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .ref-box {
+      background: #0b1120;
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      word-break: break-all;
+      color: var(--accent);
+      margin: 10px 0;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .navbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(19, 28, 49, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 6px 14px;
+      z-index: 20;
+    }
+    .nav-item {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .nav-item.active { color: var(--primary); }
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #22c55e;
+      color: #052e16;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      display: none;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">TM</div>
+      <div>
+        <div style="font-weight:800; font-size:16px;">TaskMine TEL</div>
+        <div class="label" id="uid-label">ID: -</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span id="admin-badge" class="badge">ADMIN</span>
+      <button class="lang-btn" id="lang-toggle" onclick="toggleLang()">EN</button>
+    </div>
+  </div>
+
+  <!-- الأرصدة -->
+  <div class="grid-2">
+    <div class="card" style="margin:0;">
+      <div class="label" data-i18n="tm_label">رصيد المهام (TM)</div>
+      <div class="val val-tm" id="tm-balance">0</div>
+    </div>
+    <div class="card" style="margin:0;">
+      <div class="label" data-i18n="tel_label">تعدين (TEL)</div>
+      <div class="val val-tel" id="tel-balance">0.0000</div>
+    </div>
+  </div>
+
+  <!-- تبويب 1: التعدين -->
+  <div id="tab-mine" class="tab-pane active">
+    <div class="card" style="text-align:center;">
+      <div class="label" data-i18n="mining_title">عدّاد التعدين المستمر لعملة TEL</div>
+      <div class="mine-ring">
+        <div style="font-size:12px; color:var(--muted);" data-i18n="live_tel">الرصيد الحي</div>
+        <div id="tel-live" style="font-size:24px; font-weight:800; color:var(--accent); margin-top:4px;">0.0000</div>
+        <div class="mine-rate" id="mine-rate">+0.0010 / s</div>
+      </div>
+      <button class="btn" id="claim-btn" onclick="claimMining()" data-i18n="claim_btn">جمع التعدين الآن</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="label" data-i18n="boost_label">تعزيز السرعة من الإحالات</div>
+          <div style="font-weight:800; margin-top:4px;" id="boost-val">+0%</div>
+        </div>
+        <div style="text-align:end;">
+          <div class="label" data-i18n="refs_label">عدد الدعوات</div>
+          <div style="font-weight:800; margin-top:4px;" id="refs-count">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- تبويب 2: المهام -->
+  <div id="tab-tasks" class="tab-pane">
+    <div class="card">
+      <div style="font-weight:800; margin-bottom:6px;" data-i18n="tasks_title">المهام المتاحة</div>
+      <div class="label" style="margin-bottom:8px;" data-i18n="tasks_sub">نفّذ المهام لزيادة رصيد TM Coins</div>
+      <div id="tasks-container"></div>
+    </div>
+  </div>
+
+  <!-- تبويب 3: الإحالات -->
+  <div id="tab-refs" class="tab-pane">
+    <div class="card">
+      <div style="font-weight:800; margin-bottom:6px;" data-i18n="ref_title">ادعُ أصدقاءك واكسب أكثر</div>
+      <div class="label" data-i18n="ref_desc">تحصل على +5 TM Coins وزيادة +5% في سرعة تعدين TEL لكل صديق يشترك عبر رابطك.</div>
+      <div class="ref-box" id="ref-link">https://t.me/YOUR_BOT_USERNAME?start=ref_0</div>
+      <button class="btn" onclick="copyRef()" data-i18n="copy_ref">نسخ رابط الدعوة</button>
+    </div>
+  </div>
+
+  <!-- تبويب 4: الأدمن -->
+  <div id="tab-admin" class="tab-pane">
+    <div class="card">
+      <div style="font-weight:800; margin-bottom:10px;" data-i18n="admin_title">لوحة إنشاء المهام (لصاحب البوت فقط)</div>
+      <input id="new-task-title" type="text" placeholder="عنوان المهمة (مثال: اشتراك في قناة)" />
+      <input id="new-task-url" type="text" placeholder="رابط المهمة https://t.me/..." />
+      <input id="new-task-reward" type="number" placeholder="المكافأة بـ TM" value="5" />
+      <input id="new-task-cost" type="number" placeholder="التكلفة الإجمالية من رصيدك (TM)" value="50" />
+      <button class="btn" onclick="createAdminTask()" data-i18n="publish_task">نشر المهمة وخصم الرصيد</button>
+    </div>
+  </div>
+
+  <!-- شريط التنقل السفلي -->
+  <div class="navbar">
+    <button class="nav-item active" onclick="switchTab('mine', this)">⛏️ <span data-i18n="nav_mine">التعدين</span></button>
+    <button class="nav-item" onclick="switchTab('tasks', this)">📋 <span data-i18n="nav_tasks">المهام</span></button>
+    <button class="nav-item" onclick="switchTab('refs', this)">👥 <span data-i18n="nav_refs">الدعوات</span></button>
+    <button class="nav-item" id="nav-admin" style="display:none;" onclick="switchTab('admin', this)">🛡️ <span data-i18n="nav_admin">الأدمن</span></button>
+  </div>
+
+  <script>
+    const BOT_USERNAME = "YOUR_BOT_USERNAME"; // ضع يوزر بوتك بدون @
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const uid = params.get("uid") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "0";
+    const isAdmin = params.get("admin") === "1";
+    const refs = Number(params.get("refs") || 0);
+    let lang = params.get("lang") === "en" ? "en" : "ar";
+
+    const storageKey = "taskmine_state_" + uid;
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+
+    let tmBalance = Number(params.get("tm") !== null ? params.get("tm") : (saved.tmBalance || 0));
+    let telBalance = Number(params.get("tel") !== null ? params.get("tel") : (saved.telBalance || 0));
+    let pendingMine = Number(saved.pendingMine || 0);
+    let completedTasks = Array.isArray(saved.completedTasks) ? saved.completedTasks : [];
+
+    const defaultTasks = [
+      { id: "t1", title: "اشتراك في قناة TaskMine", url: "https://t.me/TaskMine_TEL_News", reward: 10 },
+      { id: "t2", title: "اشتراك في قناة temalarab", url: "https://t.me/temalarab", reward: 10 }
+    ];
+    let tasks = Array.isArray(saved.tasks) && saved.tasks.length ? saved.tasks : defaultTasks;
+
+    const dict = {
+      ar: {
+        tm_label: "رصيد المهام (TM)",
+        tel_label: "تعدين (TEL)",
+        mining_title: "عدّاد التعدين المستمر لعملة TEL",
+        live_tel: "الرصيد الحي",
+        claim_btn: "جمع التعدين الآن",
+        boost_label: "تعزيز السرعة من الإحالات",
+        refs_label: "عدد الدعوات",
+        tasks_title: "المهام المتاحة",
+        tasks_sub: "نفّذ المهام لزيادة رصيد TM Coins",
+        ref_title: "ادعُ أصدقاءك واكسب أكثر",
+        ref_desc: "تحصل على +5 TM Coins وزيادة +5% في سرعة تعدين TEL لكل صديق يشترك عبر رابطك.",
+        copy_ref: "نسخ رابط الدعوة",
+        admin_title: "لوحة إنشاء المهام (لصاحب البوت فقط)",
+        publish_task: "نشر المهمة وخصم الرصيد",
+        nav_mine: "التعدين",
+        nav_tasks: "المهام",
+        nav_refs: "الدعوات",
+        nav_admin: "الأدمن",
+        do_task: "تنفيذ",
+        done_task: "تم"
+      },
+      en: {
+        tm_label: "Task Balance (TM)",
+        tel_label: "Mining (TEL)",
+        mining_title: "Live TEL Mining Counter",
+        live_tel: "Live Balance",
+        claim_btn: "Claim Mining Now",
+        boost_label: "Referral Speed Boost",
+        refs_label: "Referrals",
+        tasks_title: "Available Tasks",
+        tasks_sub: "Complete tasks to earn TM Coins",
+        ref_title: "Invite Friends & Earn More",
+        ref_desc: "Earn +5 TM Coins and +5% TEL mining speed boost for every friend who joins.",
+        copy_ref: "Copy Invite Link",
+        admin_title: "Create Task Panel (Admin Only)",
+        publish_task: "Publish Task & Deduct TM",
+        nav_mine: "Mining",
+        nav_tasks: "Tasks",
+        nav_refs: "Invites",
+        nav_admin: "Admin",
+        do_task: "Start",
+        done_task: "Done"
+      }
+    };
+
+    const baseRate = 0.0005;
+    const boostPercent = refs * 5;
+    const mineRate = baseRate * (1 + boostPercent / 100);
+
+    function saveState() {
+      localStorage.setItem(storageKey, JSON.stringify({
+        tmBalance, telBalance, pendingMine, completedTasks, tasks
+      }));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    function renderBalances() {
+      document.getElementById("uid-label").textContent = "ID: " + uid;
+      document.getElementById("tm-balance").textContent = tmBalance;
+      document.getElementById("tel-balance").textContent = telBalance.toFixed(4);
+      document.getElementById("tel-live").textContent = (telBalance + pendingMine).toFixed(4);
+      document.getElementById("mine-rate").textContent = "+" + mineRate.toFixed(4) + " / s";
+      document.getElementById("boost-val").textContent = "+" + boostPercent + "%";
+      document.getElementById("refs-count").textContent = refs;
+      document.getElementById("ref-link").textContent = "https://t.me/" + BOT_USERNAME + "?start=ref_" + uid;
+    }
+
+    function renderTasks() {
+      const container = document.getElementById("tasks-container");
+      container.innerHTML = "";
+      tasks.forEach(task => {
+        const done = completedTasks.includes(task.id);
+        const row = document.createElement("div");
+        row.className = "task-item";
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:700; font-size:14px;">${task.title}</div>
+            <div class="label">+${task.reward} TM</div>
+          </div>
+          <button class="btn task-btn" ${done ? "disabled" : ""} onclick="completeTask('${task.id}', '${task.url}', ${task.reward})">
+            ${done ? dict[lang].done_task : dict[lang].do_task}
+          </button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function completeTask(id, url, reward) {
+      if (completedTasks.includes(id)) return;
+      if (url && tg && tg.openTelegramLink && url.startsWith("https://t.me/")) {
+        tg.openTelegramLink(url);
+      } else if (url) {
+        window.open(url, "_blank");
+      }
+      completedTasks.push(id);
+      tmBalance += Number(reward);
+      saveState();
+      renderBalances();
+      renderTasks();
+      showToast("+" + reward + " TM");
+    }
+
+    function claimMining() {
+      if (pendingMine <= 0) return;
+      telBalance += pendingMine;
+      const claimed = pendingMine.toFixed(4);
+      pendingMine = 0;
+      saveState();
+      renderBalances();
+      showToast("+" + claimed + " TEL");
+    }
+
+    function createAdminTask() {
+      if (!isAdmin) return;
+      const title = document.getElementById("new-task-title").value.trim();
+      const url = document.getElementById("new-task-url").value.trim() || "https://t.me/TaskMine_TEL_News";
+      const reward = Number(document.getElementById("new-task-reward").value || 5);
+      const cost = Number(document.getElementById("new-task-cost").value || 50);
+
+      if (!title || reward <= 0 || cost <= 0) {
+        showToast("تأكد من إدخال البيانات");
+        return;
+      }
+      if (tmBalance < cost) {
+        showToast("رصيد TM غير كافٍ");
+        return;
+      }
+
+      tmBalance -= cost;
+      tasks.unshift({ id: "t_" + Date.now(), title, url, reward });
+      document.getElementById("new-task-title").value = "";
+      document.getElementById("new-task-url").value = "";
+      saveState();
+      renderBalances();
+      renderTasks();
+      showToast("تم نشر المهمة وخصم " + cost + " TM");
+    }
+
+    function copyRef() {
+      const link = document.getElementById("ref-link").textContent;
+      navigator.clipboard.writeText(link).then(() => {
+        showToast(lang === "ar" ? "تم نسخ الرابط" : "Link copied");
+      });
+    }
+
+    function switchTab(name, el) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      el.classList.add("active");
+    }
+
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      document.getElementById("lang-toggle").textContent = lang === "ar" ? "EN" : "AR";
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[lang][key]) el.textContent = dict[lang][key];
+      });
+      renderTasks();
+    }
+
+    function toggleLang() {
+      lang = lang === "ar" ? "en" : "ar";
+      applyLang();
+    }
+
+    if (isAdmin) {
+      document.getElementById("admin-badge").style.display = "inline-block";
+      document.getElementById("nav-admin").style.display = "flex";
+    }
+
+    applyLang();
+    renderBalances();
+    setInterval(() => {
+      pendingMine += mineRate;
+      document.getElementById("tel-live").textContent = (telBalance + pendingMine).toFixed(4);
+    }, 1000);
+  </script>
+</body>
+</html>
