@@ -12,7 +12,7 @@
       --card-2: #1c170e;
       --gold: #f0be4a;
       --gold-bright: #ffd97d;
-      --gold-dim: rgba(240, 190, 74, 0.16);
+      --gold-dim: rgba(240, 190, 74, 0.14);
       --border: rgba(240, 190, 74, 0.24);
       --text: #f7f2e7;
       --muted: #b5a88d;
@@ -35,7 +35,7 @@
       background: linear-gradient(135deg, #1b150a, #110d07);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 12px 14px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -54,6 +54,16 @@
       font-weight: 700;
     }
     .badge.vip { background: linear-gradient(90deg, #b8841c, #f5cb62); color: #161004; border: none; }
+    .lang-btn {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #1a150b;
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
 
     .card {
       background: var(--card);
@@ -121,15 +131,14 @@
       color: var(--ok);
       border: 1px solid rgba(56, 211, 153, 0.35);
     }
+    .btn.dark {
+      background: #1d180f;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .streak-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .streak-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .streak-meta { font-size: 12.5px; color: var(--muted); }
     .timer-text { font-size: 12px; color: var(--gold-bright); font-weight: 700; margin-top: 4px; }
 
@@ -151,83 +160,117 @@
       direction: ltr;
     }
 
+    /* اكسب - الأكورديون الأصلي */
     .earn-banner {
-      background: linear-gradient(135deg, rgba(240, 190, 74, 0.24), rgba(145, 102, 20, 0.16));
+      background: linear-gradient(135deg, rgba(240, 190, 74, 0.22), rgba(145, 102, 20, 0.14));
       border: 1px solid var(--gold);
       border-radius: 16px;
       padding: 14px;
-      box-shadow: 0 0 22px rgba(240, 190, 74, 0.14);
       margin-bottom: 12px;
     }
-    .earn-banner h3 { margin: 0 0 6px; font-size: 18px; color: var(--gold-bright); }
-    .earn-banner p { margin: 0; font-size: 13px; color: var(--text); line-height: 1.5; }
+    .earn-banner h3 { margin: 0 0 4px; font-size: 18px; color: var(--gold-bright); }
+    .earn-banner p { margin: 0; font-size: 12.5px; color: var(--text); }
 
-    .empty-state {
-      text-align: center;
-      padding: 26px 14px;
-      border-radius: 14px;
-      border: 1px dashed rgba(240, 190, 74, 0.25);
-      color: var(--muted);
-      font-size: 13px;
+    .acc-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 10px;
+      overflow: hidden;
     }
-
-    .mine-hero {
+    .acc-head {
+      padding: 13px 14px;
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
       align-items: center;
-      text-align: center;
-      padding: 10px 0 4px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 14.5px;
     }
+    .acc-body { display: none; padding: 0 12px 12px; }
+    .acc-item.open .acc-body { display: block; }
+    .empty-txt { color: var(--muted); font-size: 12.5px; padding: 4px 2px; }
+
+    /* التعدين */
+    .mine-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 6px; }
+    .mine-hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
     .coin-ring {
-      width: 210px;
-      height: 210px;
+      width: 200px;
+      height: 200px;
       border-radius: 50%;
       padding: 8px;
-      background: radial-gradient(circle, rgba(255, 217, 125, 0.28), rgba(240, 190, 74, 0.05) 70%);
-      box-shadow: 0 0 36px rgba(240, 190, 74, 0.28);
+      background: radial-gradient(circle, rgba(255, 217, 125, 0.25), rgba(240, 190, 74, 0.04) 70%);
+      box-shadow: 0 0 34px rgba(240, 190, 74, 0.26);
       border: 1px solid rgba(255, 217, 125, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 8px 0 12px;
+      margin: 10px 0 12px;
       position: relative;
       overflow: hidden;
     }
-    .coin-ring img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 50%;
-      position: relative;
-      z-index: 2;
-    }
+    .coin-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; position: relative; z-index: 2; }
     .coin-fallback {
       position: absolute;
       inset: 10px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #ffe69e, #d49b27 65%, #7c560d);
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       color: #1c1303;
       font-weight: 900;
-      font-size: 20px;
       z-index: 1;
     }
-    .tel-counter { font-size: 26px; font-weight: 900; color: var(--gold-bright); direction: ltr; }
+    .lv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .lv-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .lv-card strong { display: block; font-size: 13px; color: var(--gold-bright); }
+    .lv-card span { font-size: 11px; color: var(--muted); }
 
-    .market-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    /* السوق */
+    .market-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .market-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #1a150b;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill.active { background: linear-gradient(135deg, #d49b27, #f8d06b); color: #171105; border-color: transparent; }
+
     .field, .select {
       width: 100%;
       background: #0d0a06;
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 10px;
-      padding: 9px 10px;
+      padding: 10px;
       font-size: 13px;
+      margin-bottom: 8px;
     }
-    .full { grid-column: 1 / -1; }
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0d0a06;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-weight: 800;
+    }
 
     .task-item {
       background: var(--card-2);
@@ -240,23 +283,18 @@
       align-items: center;
       gap: 10px;
     }
-    .task-tag {
-      display: inline-block;
-      font-size: 11px;
-      color: var(--gold-bright);
-      background: var(--gold-dim);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 2px 8px;
-      margin-bottom: 4px;
-      font-weight: 700;
+    .reward-badge {
+      background: linear-gradient(135deg, #d49b27, #f8d06b);
+      color: #171105;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 8px;
     }
 
     .nav {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
+      bottom: 0; left: 0; right: 0;
       background: rgba(12, 10, 7, 0.96);
       backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
@@ -266,38 +304,20 @@
       z-index: 20;
     }
     .nav button {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 6px 2px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
+      background: none; border: none; color: var(--muted);
+      font-size: 11px; font-weight: 700; padding: 6px 2px;
+      cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; gap: 3px;
     }
     .nav button.active { color: var(--gold-bright); }
 
     .page { display: none; }
     .page.active { display: block; }
     .toast {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #1f180b;
-      color: var(--gold-bright);
-      border: 1px solid var(--gold);
-      padding: 9px 16px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 700;
-      z-index: 50;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s;
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      background: #1f180b; color: var(--gold-bright); border: 1px solid var(--gold);
+      padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      z-index: 50; opacity: 0; pointer-events: none; transition: opacity 0.25s;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -311,6 +331,7 @@
       <div class="badges">
         <span class="badge" id="uidBadge">ID: ---</span>
         <span class="badge vip" id="vipBadge" style="display:none;">VIP</span>
+        <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
       </div>
     </div>
 
@@ -319,142 +340,172 @@
       <div class="card">
         <div class="balance-top">
           <div>
-            <div style="font-weight:800;font-size:14px;">الرصيد الحالي</div>
-            <div class="sub-note">اجمع عملات TM وانشأ مهامك...🚀</div>
+            <div style="font-weight:800;font-size:14px;" data-ar="الرصيد الحالي" data-en="Current Balance">الرصيد الحالي</div>
+            <div class="sub-note" data-ar="اجمع عملات TM وانشأ مهامك...🚀" data-en="Collect TM coins and create your tasks...🚀">اجمع عملات TM وانشأ مهامك...🚀</div>
           </div>
         </div>
         <div class="balance-row">
           <span class="balance-num" id="homeBalance">0.0</span>
           <span class="balance-unit">TM Coins</span>
         </div>
-        <div class="progress-wrap">
-          <div class="progress-bar" id="homeProgress"></div>
-        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="homeProgress"></div></div>
       </div>
 
       <div class="card">
-        <div class="section-title">خطواتك الأولى</div>
+        <div class="section-title" data-ar="خطواتك الأولى" data-en="First Steps">خطواتك الأولى</div>
         <div id="homePlatforms"></div>
       </div>
 
       <div class="card">
         <div class="streak-box">
           <div>
-            <div class="section-title" style="margin:0;">سلسلة تسجيل الدخول اليومي</div>
-            <div class="streak-meta">السلسلة الحالية: <strong id="streakDays">0</strong> يوم</div>
+            <div class="section-title" style="margin:0;" data-ar="سلسلة تسجيل الدخول" data-en="Daily Check-in Streak">سلسلة تسجيل الدخول</div>
+            <div class="streak-meta"><span data-ar="السلسلة الحالية:" data-en="Current streak:">السلسلة الحالية:</span> <strong id="streakDays">0</strong></div>
             <div class="timer-text" id="streakTimer">متاح للتسجيل الآن</div>
           </div>
-          <button class="btn" id="claimStreakBtn" onclick="claimStreak()">تسجيل اليوم</button>
+          <button class="btn" id="claimStreakBtn" onclick="claimStreak()" data-ar="تسجيل اليوم" data-en="Claim Today">تسجيل اليوم</button>
         </div>
       </div>
 
       <div class="invite-box">
-        <div style="font-weight:800;font-size:13px;color:var(--gold-bright);">
+        <div style="font-weight:800;font-size:13px;color:var(--gold-bright);" data-ar="ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين" data-en="Invite friends & earn 5 coins + mining boost">
           ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين
         </div>
         <input class="invite-link" id="inviteLinkHome" readonly />
-        <button class="btn" style="width:100%;" onclick="copyInvite()">نسخ رابط الدعوة</button>
+        <button class="btn" style="width:100%;" onclick="copyInvite()" data-ar="نسخ رابط الدعوة" data-en="Copy Invite Link">نسخ رابط الدعوة</button>
       </div>
     </section>
 
-    <!-- 2. اكسب (بدون منصات أو مهام افتراضية) -->
+    <!-- 2. اكسب (خانات المنصات القابلة للطي مثل الأصلي) -->
     <section class="page" id="page-earn">
       <div class="earn-banner">
-        <h3>⚡ اكسب</h3>
-        <p>ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين.</p>
+        <h3 data-ar="ادعو واكسب" data-en="Invite & Earn">ادعو واكسب</h3>
+        <p data-ar="ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين" data-en="Invite friends & earn 5 coins + mining boost">ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين</p>
       </div>
-      <div class="card">
-        <div class="section-title">المهام النشطة</div>
-        <div id="earnTasks"></div>
-      </div>
+      <div id="earnAccordion"></div>
     </section>
 
     <!-- 3. التعدين -->
     <section class="page" id="page-mine">
-      <div class="card mine-hero">
-        <div style="font-weight:800;color:var(--gold);">Telegram coins</div>
-        <div class="tel-counter" id="telCounter">0.0000</div>
-        <div class="coin-ring">
-          <div class="coin-fallback">TELEGRAM COINS</div>
-          <img src="telegram-coin.jpg" alt="TELEGRAM COINS" onerror="this.remove();" />
+      <div class="card">
+        <div class="mine-top">
+          <span style="color:var(--ok);font-weight:700;" data-ar="نشط" data-en="Active">نشط</span>
+          <span class="badge">Lv.1</span>
         </div>
-        <div class="sub-note" id="mineRateText">معدل التعدين: +0.0010 TEL / ثانية</div>
+        <div class="mine-hero">
+          <div class="coin-ring">
+            <div class="coin-fallback">
+              <div style="font-size:11px;opacity:0.8;">TEL</div>
+              <div style="font-size:15px;">TELEGRAM</div>
+              <div style="font-size:12px;">COINS</div>
+            </div>
+            <img src="telegram-coin.jpg" alt="TELEGRAM COINS" onerror="this.remove();" />
+          </div>
+          <div style="font-size:12px;color:var(--muted);" data-ar="إجمالي الأصول من TEL" data-en="Total TEL Assets">إجمالي الأصول من TEL</div>
+          <div style="font-size:24px;font-weight:900;color:var(--gold-bright);direction:ltr;" id="telCounter">0.0000</div>
+          <div class="sub-note" id="mineRateText">معدل الكسب: +0.0005 / ث</div>
+          <button class="btn" style="width:100%;margin-top:12px;" onclick="collectTel()" data-ar="تجميع TEL" data-en="Claim TEL">تجميع TEL</button>
+        </div>
       </div>
 
       <div class="card">
-        <div class="section-title">الأصدقاء ونسبة التعدين</div>
-        <div class="streak-meta">عدد الإحالات: <strong id="refsCount">0</strong> | زيادة السرعة: <strong id="refBoost">0%</strong></div>
-        <div class="market-actions">
-          <button class="btn" onclick="simulateReferral()">إضافة إحالة تجريبية (+5%)</button>
+        <div class="section-title" data-ar="مستويات المعدّن" data-en="Miner Levels">مستويات المعدّن</div>
+        <div class="lv-grid">
+          <div class="lv-card"><strong>Lv.1</strong><span>1.0x</span></div>
+          <div class="lv-card"><strong>Lv.2</strong><span>1.5x</span></div>
+          <div class="lv-card"><strong>Lv.3</strong><span>2.2x</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="streak-box">
+          <div>
+            <div class="section-title" style="margin:0;" data-ar="الأصدقاء" data-en="Friends">الأصدقاء</div>
+            <div class="streak-meta"><span data-ar="الإحالات:" data-en="Refs:">الإحالات:</span> <strong id="refsCount">0</strong> (<span id="refBoost">+0%</span>)</div>
+          </div>
+          <button class="btn" onclick="copyInvite()" data-ar="دعوة" data-en="Invite">دعوة</button>
         </div>
       </div>
     </section>
 
-    <!-- 4. السوق (نظام إنشاء المهام الكامل) -->
+    <!-- 4. السوق (النظام الأصلي الكامل) -->
     <section class="page" id="page-market">
       <div class="card">
         <div class="balance-top">
-          <div style="font-weight:800;">رصيد السوق</div>
-          <div class="balance-row" style="margin:0;">
-            <span class="balance-num" id="marketBalance" style="font-size:24px;">0.0</span>
-            <span class="balance-unit">TM Coins</span>
-          </div>
+          <div style="font-weight:800;" data-ar="الرصيد القابل للإنفاق" data-en="Spendable Balance">الرصيد القابل للإنفاق</div>
         </div>
-        <div class="market-actions">
-          <button class="btn" onclick="topUpMarket()">+ شحن</button>
+        <div class="balance-row">
+          <span class="balance-num" id="marketBalance" style="font-size:26px;">0.0</span>
+          <span class="balance-unit">TM Coins</span>
         </div>
+        <button class="btn" style="width:100%;" onclick="topUpMarket()" data-ar="+ شحن" data-en="+ Top Up">+ شحن</button>
       </div>
 
-      <div class="card">
-        <div class="section-title">إنشاء مهمة جديدة</div>
-        <div class="form-grid">
-          <select id="taskPlatform" class="select full">
-            <option value="Telegram">Telegram</option>
-            <option value="X">X</option>
-            <option value="Facebook">Facebook</option>
-            <option value="TikTok">TikTok</option>
-            <option value="YouTube">YouTube</option>
-          </select>
-          <input id="newTaskTitle" class="field full" placeholder="عنوان المهمة (مثال: اشتراك في القناة)" />
-          <input id="newTaskUrl" class="field full" placeholder="رابط المهمة (https://...)" />
-          <input id="newTaskReward" class="field" type="number" min="1" value="10" placeholder="المكافأة TM" />
-          <input id="newTaskSlots" class="field" type="number" min="1" value="10" placeholder="عدد المنفذين" />
-          <button class="btn full" onclick="createTask()">نشر المهمة في اكسب</button>
-        </div>
+      <div class="market-tabs">
+        <button class="btn" id="mTabEarn" onclick="setMarketTab('earn')" data-ar="اكسب" data-en="Earn">اكسب</button>
+        <button class="btn dark" id="mTabMine" onclick="setMarketTab('mine')" data-ar="مهامي" data-en="My Tasks">مهامي</button>
       </div>
 
-      <div class="card">
-        <div class="section-title">مهامي المنشورة</div>
-        <div id="marketTasks"></div>
+      <div class="market-toolbar">
+        <select id="marketFilter" class="select" style="margin:0;max-width:150px;" onchange="renderMarket()">
+          <option value="ALL">الكل</option>
+          <option value="Telegram">Telegram</option>
+          <option value="X">X</option>
+          <option value="Facebook">Facebook</option>
+          <option value="TikTok">TikTok</option>
+          <option value="YouTube">YouTube</option>
+        </select>
+        <button class="btn" onclick="toggleCreateBox()" id="toggleCreateBtn">+ إنشاء</button>
       </div>
+
+      <div class="card" id="createTaskBox" style="display:none;">
+        <div class="balance-top" style="margin-bottom:8px;">
+          <strong data-ar="+ إنشاء مهمة" data-en="+ Create Task">+ إنشاء مهمة</strong>
+          <button class="btn dark" style="padding:5px 10px;font-size:12px;" onclick="toggleCreateBox()" data-ar="إغلاق" data-en="Close">إغلاق</button>
+        </div>
+
+        <div class="sub-note" style="margin-bottom:6px;" data-ar="المنصة" data-en="Platform">المنصة</div>
+        <div class="pill-group" id="platformPills"></div>
+
+        <input id="newTaskAction" class="field" placeholder="نوع الإجراء (مثال: متابعة، اشتراك، إعجاب)" />
+        <input id="newTaskUrl" class="field" placeholder="الهدف: رابط أو اسم المستخدم" />
+        <input id="newTaskReward" class="field" type="number" min="1" value="5" oninput="updateTotalPrice()" placeholder="السعر لكل تنفيذ" />
+        <input id="newTaskSlots" class="field" type="number" min="1" value="10" oninput="updateTotalPrice()" placeholder="عدد المنفذين" />
+
+        <div class="total-row">
+          <span data-ar="إجمالي السعر" data-en="Total Price">إجمالي السعر</span>
+          <span id="totalPriceVal">50</span>
+        </div>
+        <button class="btn" style="width:100%;" onclick="createTask()" data-ar="نشر المهمة" data-en="Publish Task">نشر المهمة</button>
+      </div>
+
+      <div id="marketTaskList"></div>
     </section>
 
     <!-- 5. حسابي -->
     <section class="page" id="page-account">
       <div class="card">
-        <div style="font-weight:800;font-size:14px;">رصيد الحساب</div>
+        <div style="font-weight:800;font-size:14px;" data-ar="رصيد الحساب" data-en="Account Balance">رصيد الحساب</div>
         <div class="balance-row">
           <span class="balance-num" id="accountBalance">0.0</span>
           <span class="balance-unit">TM Coins</span>
         </div>
-        <div class="progress-wrap">
-          <div class="progress-bar" id="accountProgress"></div>
-        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="accountProgress"></div></div>
       </div>
 
       <div class="card">
-        <div class="section-title">اربط الحسابات ادناه لتنفيذ المهام الخاصة بها</div>
+        <div class="section-title" data-ar="اربط الحسابات ادناه لتنفيذ المهام الخاصة بها" data-en="Link accounts below to complete their tasks">اربط الحسابات ادناه لتنفيذ المهام الخاصة بها</div>
         <div id="accountPlatforms"></div>
       </div>
     </section>
   </div>
 
   <nav class="nav">
-    <button class="active" data-page="home" onclick="switchPage('home', this)">🏠<span>الرئيسية</span></button>
-    <button data-page="earn" onclick="switchPage('earn', this)">⚡<span>اكسب</span></button>
-    <button data-page="mine" onclick="switchPage('mine', this)">✦<span>التعدين</span></button>
-    <button data-page="market" onclick="switchPage('market', this)">🛍️<span>السوق</span></button>
-    <button data-page="account" onclick="switchPage('account', this)">👤<span>حسابي</span></button>
+    <button class="active" data-page="home" onclick="switchPage('home', this)">🏠<span data-ar="الرئيسية" data-en="Home">الرئيسية</span></button>
+    <button data-page="earn" onclick="switchPage('earn', this)">⚡<span data-ar="اكسب" data-en="Earn">اكسب</span></button>
+    <button data-page="mine" onclick="switchPage('mine', this)">✦<span data-ar="التعدين" data-en="Mine">التعدين</span></button>
+    <button data-page="market" onclick="switchPage('market', this)">🛍️<span data-ar="السوق" data-en="Market">السوق</span></button>
+    <button data-page="account" onclick="switchPage('account', this)">👤<span data-ar="حسابي" data-en="Account">حسابي</span></button>
   </nav>
 
   <script>
@@ -470,10 +521,12 @@
     const uid = params.get("uid") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || OWNER_ID;
     const isOwner = String(uid) === OWNER_ID || params.get("admin") === "1";
 
-    const storageKey = "taskmine_state_v3_" + uid;
+    const storageKey = "taskmine_clean_v4_" + uid;
     const defaultState = {
+      lang: "ar",
       tm: isOwner ? 10000 : 0,
       tel: Number(params.get("tel") || 0),
+      pendingTel: 0,
       refs: Number(params.get("refs") || 0),
       streak: 0,
       lastClaim: 0,
@@ -485,28 +538,37 @@
     state.linked = Object.assign({}, defaultState.linked, state.linked || {});
     state.tasks = Array.isArray(state.tasks) ? state.tasks : [];
 
-    function saveState() {
-      localStorage.setItem(storageKey, JSON.stringify(state));
-    }
+    let selectedPlatform = "Telegram";
+    let marketTab = "earn";
+    let openAccordions = {};
+
+    function saveState() { localStorage.setItem(storageKey, JSON.stringify(state)); }
 
     function formatTM(val) {
-      const num = Number(val) || 0;
-      if (num === 0) return "0.0";
-      if (num >= 1000) {
-        const fixed = Number.isInteger(num) ? String(num) : num.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
-        const parts = fixed.split(".");
-        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-        return parts.length > 1 ? parts.join(".") : parts[0] + ".000";
-      }
-      return num.toFixed(1);
+      const n = Number(val) || 0;
+      if (isOwner && n >= 1000) return n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+      if (n === 0) return "0.0";
+      return Number.isInteger(n) ? n.toFixed(1) : n.toFixed(1);
     }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === "ar" ? "en" : "ar";
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
+      document.getElementById("langBtn").textContent = state.lang === "ar" ? "EN" : "AR";
+      document.querySelectorAll("[data-ar]").forEach(el => {
+        el.textContent = state.lang === "ar" ? el.dataset.ar : el.dataset.en;
+      });
+      saveState();
+      renderAll();
     }
 
     function switchPage(name, btn) {
@@ -516,18 +578,16 @@
       if (btn) btn.classList.add("active");
     }
 
-    function renderPlatforms(containerId) {
-      const box = document.getElementById(containerId);
-      box.innerHTML = PLATFORMS.map(p => {
-        const isLinked = !!state.linked[p];
+    function renderPlatforms(id) {
+      document.getElementById(id).innerHTML = PLATFORMS.map(p => {
+        const on = !!state.linked[p];
         return `
           <div class="platform-row">
             <span class="platform-name">${p}</span>
-            <button class="btn ${isLinked ? "ghost" : ""}" onclick="toggleLink('${p}')">
-              ${isLinked ? "متصل" : "ربط"}
+            <button class="btn ${on ? "ghost" : ""}" onclick="toggleLink('${p}')">
+              ${on ? (state.lang === "ar" ? "متصل" : "Connected") : (state.lang === "ar" ? "ربط" : "Link")}
             </button>
-          </div>
-        `;
+          </div>`;
       }).join("");
     }
 
@@ -535,11 +595,10 @@
       state.linked[p] = !state.linked[p];
       saveState();
       renderAll();
-      showToast(state.linked[p] ? `تم ربط ${p}` : `تم فصل ${p}`);
     }
 
     function checkStreakExpiry() {
-      if (state.lastClaim > 0 && (Date.now() - state.lastClaim) > RESET_MS) {
+      if (state.lastClaim > 0 && Date.now() - state.lastClaim > RESET_MS) {
         state.streak = 0;
         saveState();
       }
@@ -547,18 +606,13 @@
 
     function claimStreak() {
       checkStreakExpiry();
-      const now = Date.now();
-      const elapsed = now - (state.lastClaim || 0);
-      if (state.lastClaim && elapsed < DAY_MS) {
-        showToast("العداد 24 ساعة لم ينتهِ بعد");
-        return;
-      }
+      if (state.lastClaim && Date.now() - state.lastClaim < DAY_MS) return;
       state.streak += 1;
-      state.lastClaim = now;
-      state.tm = Number((state.tm + 10).toFixed(3));
+      state.lastClaim = Date.now();
+      state.tm += 10;
       saveState();
       renderAll();
-      showToast("تم تسجيل اليوم (+10 TM Coins)");
+      showToast("+10 TM Coins");
     }
 
     function updateStreakTimer() {
@@ -568,7 +622,7 @@
       const elapsed = Date.now() - (state.lastClaim || 0);
       if (!state.lastClaim || elapsed >= DAY_MS) {
         btn.disabled = false;
-        txt.textContent = "متاح للتسجيل الآن";
+        txt.textContent = state.lang === "ar" ? "متاح للتسجيل الآن" : "Available now";
         return;
       }
       btn.disabled = true;
@@ -576,150 +630,179 @@
       const h = String(Math.floor(rem / 3600000)).padStart(2, "0");
       const m = String(Math.floor((rem % 3600000) / 60000)).padStart(2, "0");
       const s = String(Math.floor((rem % 60000) / 1000)).padStart(2, "0");
-      txt.textContent = `متبقي: ${h}:${m}:${s}`;
+      txt.textContent = `${h}:${m}:${s}`;
     }
 
-    function simulateReferral() {
-      state.refs += 1;
-      state.tm = Number((state.tm + 5).toFixed(3));
+    function collectTel() {
+      if (state.pendingTel <= 0) {
+        showToast(state.lang === "ar" ? "لا يوجد رصيد للتجميع بعد" : "Nothing to claim yet");
+        return;
+      }
+      state.tel += state.pendingTel;
+      state.pendingTel = 0;
       saveState();
-      renderAll();
-      showToast("تمت إضافة إحالة (+5 TM و +5% سرعة)");
+      document.getElementById("telCounter").textContent = state.tel.toFixed(4);
+      showToast("تم تجميع TEL");
     }
 
-    function topUpMarket() {
-      state.tm = Number((state.tm + 25).toFixed(3));
-      saveState();
-      renderAll();
-      showToast("تم شحن +25 TM Coins");
+    function renderEarnAccordion() {
+      document.getElementById("earnAccordion").innerHTML = PLATFORMS.map(p => {
+        const list = state.tasks.filter(t => t.platform === p && t.remaining > 0);
+        const isOpen = !!openAccordions[p];
+        return `
+          <div class="acc-item ${isOpen ? "open" : ""}">
+            <div class="acc-head" onclick="openAccordions['${p}']=!openAccordions['${p}'];renderEarnAccordion();">
+              <span>${p} (${list.length})</span>
+              <span>${isOpen ? "▲" : "▼"}</span>
+            </div>
+            <div class="acc-body">
+              ${list.length ? list.map(t => `
+                <div class="task-item">
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px;">${t.title}</div>
+                  </div>
+                  <span class="reward-badge">+${t.reward}</span>
+                </div>`).join("") : `<div class="empty-txt">${state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks"}</div>`}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderPlatformPills() {
+      document.getElementById("platformPills").innerHTML = PLATFORMS.map(p => `
+        <button class="pill ${selectedPlatform === p ? "active" : ""}" onclick="selectedPlatform='${p}';renderPlatformPills();">${p}</button>
+      `).join("");
+    }
+
+    function toggleCreateBox() {
+      const box = document.getElementById("createTaskBox");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+      updateTotalPrice();
+    }
+
+    function updateTotalPrice() {
+      const r = Math.max(1, Number(document.getElementById("newTaskReward").value) || 0);
+      const s = Math.max(1, Number(document.getElementById("newTaskSlots").value) || 0);
+      document.getElementById("totalPriceVal").textContent = r * s;
+    }
+
+    function setMarketTab(tab) {
+      marketTab = tab;
+      document.getElementById("mTabEarn").className = tab === "earn" ? "btn" : "btn dark";
+      document.getElementById("mTabMine").className = tab === "mine" ? "btn" : "btn dark";
+      renderMarket();
     }
 
     function createTask() {
-      const platform = document.getElementById("taskPlatform").value;
-      const title = document.getElementById("newTaskTitle").value.trim();
+      const action = document.getElementById("newTaskAction").value.trim();
       const url = document.getElementById("newTaskUrl").value.trim();
-      const reward = Math.max(1, Number(document.getElementById("newTaskReward").value) || 10);
+      const reward = Math.max(1, Number(document.getElementById("newTaskReward").value) || 5);
       const slots = Math.max(1, Number(document.getElementById("newTaskSlots").value) || 10);
+      const total = reward * slots;
 
-      if (!title) {
-        showToast("أدخل عنوان المهمة أولاً");
-        return;
-      }
-      const totalCost = reward * slots;
-      if (state.tm < totalCost) {
-        showToast("رصيد TM غير كافٍ لنشر هذه المهمة");
-        return;
-      }
+      if (!action) { showToast("أدخل نوع الإجراء"); return; }
+      if (state.tm < total) { showToast("رصيد TM غير كافٍ"); return; }
 
-      state.tm = Number((state.tm - totalCost).toFixed(3));
+      state.tm -= total;
       state.tasks.unshift({
         id: Date.now(),
-        platform,
-        title,
+        platform: selectedPlatform,
+        title: action,
         url,
         reward,
         remaining: slots,
+        owner: uid,
         done: false
       });
 
-      document.getElementById("newTaskTitle").value = "";
+      document.getElementById("newTaskAction").value = "";
       document.getElementById("newTaskUrl").value = "";
+      toggleCreateBox();
       saveState();
       renderAll();
-      showToast("تم نشر المهمة في قسم اكسب");
+      showToast("تم نشر المهمة");
     }
 
     function completeTask(id) {
       const t = state.tasks.find(x => x.id === id);
       if (!t || t.done || t.remaining <= 0) return;
-      if (t.url && /^https?:\/\//i.test(t.url)) {
-        window.open(t.url, "_blank", "noopener");
-      }
+      if (t.url && /^https?:\/\//i.test(t.url)) window.open(t.url, "_blank", "noopener");
       t.remaining -= 1;
       t.done = true;
-      state.tm = Number((state.tm + t.reward).toFixed(3));
+      state.tm += t.reward;
       saveState();
       renderAll();
       showToast(`+${t.reward} TM Coins`);
     }
 
-    function deleteTask(id) {
-      state.tasks = state.tasks.filter(x => x.id !== id);
+    function renderMarket() {
+      const f = document.getElementById("marketFilter").value;
+      const list = state.tasks.filter(t => {
+        if (f !== "ALL" && t.platform !== f) return false;
+        return marketTab === "mine" ? t.owner === uid : t.remaining > 0;
+      });
+      document.getElementById("marketTaskList").innerHTML = list.length
+        ? list.map(t => `
+            <div class="task-item">
+              <div>
+                <div style="font-weight:800;font-size:14px;">${t.title}</div>
+                <div class="sub-note">${t.platform}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="reward-badge">+${t.reward}</span>
+                ${marketTab === "earn"
+                  ? `<button class="btn ${t.done ? "ghost" : ""}" ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})">${t.done ? "تم" : "تنفيذ"}</button>`
+                  : `<span class="sub-note">${t.remaining}</span>`}
+              </div>
+            </div>`).join("")
+        : `<div class="card empty-txt" style="text-align:center;">لا توجد مهام نشطة</div>`;
+    }
+
+    function topUpMarket() {
+      state.tm += 25;
       saveState();
       renderAll();
-      showToast("تم حذف المهمة");
+      showToast("+25 TM Coins");
     }
 
     function copyInvite() {
-      const el = document.getElementById("inviteLinkHome");
-      navigator.clipboard?.writeText(el.value);
-      showToast("تم نسخ رابط الدعوة");
+      navigator.clipboard?.writeText(document.getElementById("inviteLinkHome").value);
+      showToast("تم نسخ الرابط");
     }
 
     function renderAll() {
       document.getElementById("uidBadge").textContent = `ID: ${uid}`;
       document.getElementById("vipBadge").style.display = isOwner ? "inline-block" : "none";
 
-      const formatted = formatTM(state.tm);
-      document.getElementById("homeBalance").textContent = formatted;
-      document.getElementById("marketBalance").textContent = formatted;
-      document.getElementById("accountBalance").textContent = formatted;
+      const f = formatTM(state.tm);
+      document.getElementById("homeBalance").textContent = f;
+      document.getElementById("marketBalance").textContent = f;
+      document.getElementById("accountBalance").textContent = f;
 
-      const pct = Math.min(100, Math.max(12, (Number(state.tm) / 10000) * 100));
+      const pct = Math.min(100, Math.max(12, (state.tm / 10000) * 100));
       document.getElementById("homeProgress").style.width = pct + "%";
       document.getElementById("accountProgress").style.width = pct + "%";
 
       document.getElementById("streakDays").textContent = state.streak;
       document.getElementById("refsCount").textContent = state.refs;
       const boost = state.refs * 5;
-      document.getElementById("refBoost").textContent = boost + "%";
-      const rate = 0.001 * (1 + boost / 100);
-      document.getElementById("mineRateText").textContent = `معدل التعدين: +${rate.toFixed(4)} TEL / ثانية`;
+      document.getElementById("refBoost").textContent = `+${boost}%`;
       document.getElementById("telCounter").textContent = state.tel.toFixed(4);
-
       document.getElementById("inviteLinkHome").value = `https://t.me/TaskMineTEL_bot?start=ref_${uid}`;
 
       renderPlatforms("homePlatforms");
       renderPlatforms("accountPlatforms");
-
-      const activeTasks = state.tasks.filter(t => t.remaining > 0);
-      document.getElementById("earnTasks").innerHTML = activeTasks.length
-        ? activeTasks.map(t => `
-            <div class="task-item">
-              <div>
-                <span class="task-tag">${t.platform}</span>
-                <div style="font-weight:700;font-size:13.5px;">${t.title}</div>
-                <div class="sub-note">+${t.reward} TM Coins • متبقي ${t.remaining}</div>
-              </div>
-              <button class="btn ${t.done ? "ghost" : ""}" ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})">
-                ${t.done ? "مكتمل" : "تنفيذ"}
-              </button>
-            </div>
-          `).join("")
-        : `<div class="empty-state">لا توجد مهام نشطة حالياً</div>`;
-
-      document.getElementById("marketTasks").innerHTML = state.tasks.length
-        ? state.tasks.map(t => `
-            <div class="task-item">
-              <div>
-                <span class="task-tag">${t.platform}</span>
-                <div style="font-weight:700;font-size:13.5px;">${t.title}</div>
-                <div class="sub-note">المكافأة: ${t.reward} TM • المتبقي: ${t.remaining}</div>
-              </div>
-              <button class="btn ghost" onclick="deleteTask(${t.id})">حذف</button>
-            </div>
-          `).join("")
-        : `<div class="empty-state">لم تنشر أي مهام بعد</div>`;
-
+      renderEarnAccordion();
+      renderPlatformPills();
+      renderMarket();
       updateStreakTimer();
     }
 
     renderAll();
     setInterval(() => {
-      const boost = state.refs * 5;
-      const rate = 0.001 * (1 + boost / 100);
-      state.tel += rate;
-      document.getElementById("telCounter").textContent = state.tel.toFixed(4);
+      const rate = 0.0005 * (1 + (state.refs * 5) / 100);
+      state.pendingTel += rate;
+      document.getElementById("mineRateText").textContent = `معدل الكسب: +${rate.toFixed(4)} / ث`;
       updateStreakTimer();
     }, 1000);
   </script>
