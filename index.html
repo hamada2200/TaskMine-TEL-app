@@ -111,8 +111,8 @@
     }
     .btn.ghost {
       background: transparent;
-      color: var(--ok);
-      border: 1px solid rgba(56, 211, 153, 0.35);
+      color: var(--gold-bright);
+      border: 1px solid rgba(240, 190, 74, 0.35);
     }
     .btn.dark {
       background: #1d180f;
@@ -207,12 +207,6 @@
 
     .market-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .market-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .pill {
-      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
-      background: #1a150b; color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .pill.active { background: linear-gradient(135deg, #d49b27, #f8d06b); color: #171105; border-color: transparent; }
 
     .field, .select {
       width: 100%; background: #0d0a06; border: 1px solid var(--border);
@@ -406,13 +400,24 @@
           <button class="btn dark" style="padding:5px 10px;font-size:12px;" onclick="toggleCreateBox()" data-ar="إغلاق" data-en="Close">إغلاق</button>
         </div>
 
-        <div class="sub-note" style="margin-bottom:6px;" data-ar="المنصة" data-en="Platform">المنصة</div>
-        <div class="pill-group" id="platformPills"></div>
+        <label class="sub-note" for="taskPlatformSelect" style="display:block;margin-bottom:4px;" data-ar="المنصة" data-en="Platform">المنصة</label>
+        <select id="taskPlatformSelect" class="select" onchange="onPlatformSelectChange()">
+          <option value="Telegram">Telegram</option>
+          <option value="X">X</option>
+          <option value="Facebook">Facebook</option>
+          <option value="TikTok">TikTok</option>
+          <option value="YouTube">YouTube</option>
+        </select>
 
-        <input id="newTaskAction" class="field" placeholder="نوع الإجراء (مثال: متابعة، اشتراك، إعجاب)" />
+        <label class="sub-note" for="taskActionSelect" style="display:block;margin-bottom:4px;" data-ar="نوع الإجراء" data-en="Action Type">نوع الإجراء</label>
+        <select id="taskActionSelect" class="select" onchange="onActionSelectChange()"></select>
+
+        <input id="newTaskAction" class="field" placeholder="أو اكتب نوع الإجراء يدوياً (مثال: متابعة، اشتراك، إعجاب)" />
         <input id="newTaskUrl" class="field" placeholder="الهدف: رابط أو اسم المستخدم" />
         <input id="newTaskReward" class="field" type="number" min="1" value="5" oninput="updateTotalPrice()" placeholder="السعر لكل تنفيذ" />
         <input id="newTaskSlots" class="field" type="number" min="1" value="10" oninput="updateTotalPrice()" placeholder="عدد المنفذين" />
+
+        <div class="verify-note" id="createVerifyHint"></div>
 
         <div class="total-row">
           <span data-ar="إجمالي السعر" data-en="Total Price">إجمالي السعر</span>
@@ -459,26 +464,35 @@
     const DAY_MS = 24 * 60 * 60 * 1000;
     const RESET_MS = 48 * 60 * 60 * 1000;
     const PLATFORMS = ["Telegram", "X", "Facebook", "TikTok", "YouTube"];
+
+    const PLATFORM_ACTIONS = {
+      Telegram: ["اشتراك في قناة (البوت مشرف)", "انضمام إلى مجموعة (تحقق تلقائي)", "تفاعل على منشور"],
+      X: ["متابعة الحساب", "إعادة نشر (Retweet)", "إعجاب بمنشور"],
+      Facebook: ["متابعة صفحة", "إعجاب بمنشور", "مشاركة منشور"],
+      TikTok: ["متابعة الحساب", "حفظ الفيديو", "مشاركة الفيديو"],
+      YouTube: ["اشتراك في القناة", "مشاهدة فيديو", "إعجاب بالفيديو"]
+    };
+
     const VERIFY_NOTES = {
       Telegram: {
         ar: "قنوات: ارفع البوت مشرفاً. مجموعات: تحقق تلقائي بدون سكرين شوت.",
         en: "Channels: promote bot to admin. Groups: auto-verify, no screenshot."
       },
       X: {
-        ar: "بدون سكرين شوت — جاهز للتحقق التلقائي لاحقاً عبر الربط/البوت.",
-        en: "No screenshot — ready for future auto-verification via bot/API."
+        ar: "بدون سكرين شوت — تحقق تلقائي لاحقاً بعد ربط الحساب.",
+        en: "No screenshot — auto-verification later after account link."
       },
       Facebook: {
-        ar: "بدون سكرين شوت — جاهز للتحقق التلقائي لاحقاً عبر الربط/البوت.",
-        en: "No screenshot — ready for future auto-verification via bot/API."
+        ar: "بدون سكرين شوت — تحقق تلقائي لاحقاً بعد ربط الحساب.",
+        en: "No screenshot — auto-verification later after account link."
       },
       TikTok: {
-        ar: "بدون سكرين شوت — جاهز للتحقق التلقائي لاحقاً عبر الربط/البوت.",
-        en: "No screenshot — ready for future auto-verification via bot/API."
+        ar: "بدون سكرين شوت — تحقق تلقائي لاحقاً بعد ربط الحساب.",
+        en: "No screenshot — auto-verification later after account link."
       },
       YouTube: {
-        ar: "بدون سكرين شوت — جاهز للتحقق التلقائي لاحقاً عبر الربط/البوت.",
-        en: "No screenshot — ready for future auto-verification via bot/API."
+        ar: "بدون سكرين شوت — تحقق تلقائي لاحقاً بعد ربط الحساب.",
+        en: "No screenshot — auto-verification later after account link."
       }
     };
 
@@ -489,22 +503,23 @@
     const uid = params.get("uid") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || OWNER_ID;
     const isOwner = String(uid) === OWNER_ID || params.get("admin") === "1";
 
-    const storageKey = "taskmine_clean_v6_" + uid;
+    const storageKey = "taskmine_clean_v7_" + uid;
     const defaultState = {
       lang: "ar",
-      tm: isOwner ? 10000 : 0,
+      tm: isOwner ? 1000 : 0,
       tel: Number(params.get("tel") || 0),
       pendingTel: 0,
       refs: Number(params.get("refs") || 0),
       streak: 0,
       lastClaim: 0,
-      linked: { Telegram: true, X: false, Facebook: false, TikTok: false, YouTube: false },
       tasks: []
     };
 
     let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(storageKey) || "{}"));
-    state.linked = Object.assign({}, defaultState.linked, state.linked || {});
     state.tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    if (isOwner && (Number(state.tm) === 10000 || Number(state.tm) === 10010 || Number(state.tm) === 10015)) {
+      state.tm = 1000;
+    }
 
     let selectedPlatform = "Telegram";
     let marketTab = "earn";
@@ -514,9 +529,7 @@
 
     function formatTM(val) {
       const n = Number(val) || 0;
-      if (isOwner && n >= 1000) return n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
-      if (n === 0) return "0.0";
-      return Number.isInteger(n) ? n.toFixed(1) : n.toFixed(1);
+      return n.toFixed(1);
     }
 
     function showToast(msg) {
@@ -524,7 +537,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.remove("show"), 2000);
+      window._t = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
     function applyLangUI() {
@@ -552,22 +565,21 @@
     }
 
     function renderPlatforms(id) {
-      document.getElementById(id).innerHTML = PLATFORMS.map(p => {
-        const on = !!state.linked[p];
-        return `
-          <div class="platform-row">
-            <span class="platform-name">${p}</span>
-            <button class="btn ${on ? "ghost" : ""}" onclick="toggleLink('${p}')">
-              ${on ? (state.lang === "ar" ? "متصل" : "Connected") : (state.lang === "ar" ? "ربط" : "Link")}
-            </button>
-          </div>`;
-      }).join("");
+      document.getElementById(id).innerHTML = PLATFORMS.map(p => `
+        <div class="platform-row">
+          <span class="platform-name">${p}</span>
+          <button class="btn ghost" onclick="deferLink('${p}')">
+            ${state.lang === "ar" ? "ربط" : "Link"}
+          </button>
+        </div>`).join("");
     }
 
-    function toggleLink(p) {
-      state.linked[p] = !state.linked[p];
-      saveState();
-      renderAll();
+    function deferLink(p) {
+      showToast(
+        state.lang === "ar"
+          ? `ربط ${p} سيُفعّل لاحقاً مع التحقق التلقائي`
+          : `${p} linking will be enabled later with auto-verify`
+      );
     }
 
     function checkStreakExpiry() {
@@ -582,7 +594,7 @@
       if (state.lastClaim && Date.now() - state.lastClaim < DAY_MS) return;
       state.streak += 1;
       state.lastClaim = Date.now();
-      state.tm += 10;
+      state.tm = Number((state.tm + 10).toFixed(1));
       saveState();
       renderAll();
       showToast("+10 TM Coins");
@@ -646,15 +658,31 @@
       }).join("");
     }
 
-    function renderPlatformPills() {
-      document.getElementById("platformPills").innerHTML = PLATFORMS.map(p => `
-        <button class="pill ${selectedPlatform === p ? "active" : ""}" onclick="selectedPlatform='${p}';renderPlatformPills();">${p}</button>
-      `).join("");
+    function syncPlatformActionsDropdown() {
+      const pSel = document.getElementById("taskPlatformSelect");
+      const aSel = document.getElementById("taskActionSelect");
+      pSel.value = selectedPlatform;
+      const actions = PLATFORM_ACTIONS[selectedPlatform] || [];
+      aSel.innerHTML = actions.map(a => `<option value="${a}">${a}</option>`).join("");
+      document.getElementById("createVerifyHint").textContent = VERIFY_NOTES[selectedPlatform][state.lang];
+    }
+
+    function onPlatformSelectChange() {
+      selectedPlatform = document.getElementById("taskPlatformSelect").value;
+      syncPlatformActionsDropdown();
+    }
+
+    function onActionSelectChange() {
+      const customInput = document.getElementById("newTaskAction");
+      if (!customInput.value.trim()) {
+        customInput.placeholder = document.getElementById("taskActionSelect").value;
+      }
     }
 
     function toggleCreateBox() {
       const box = document.getElementById("createTaskBox");
       box.style.display = box.style.display === "none" ? "block" : "none";
+      syncPlatformActionsDropdown();
       updateTotalPrice();
     }
 
@@ -672,7 +700,9 @@
     }
 
     function createTask() {
-      const action = document.getElementById("newTaskAction").value.trim();
+      const customAction = document.getElementById("newTaskAction").value.trim();
+      const selectedAction = document.getElementById("taskActionSelect").value;
+      const action = customAction || selectedAction;
       const url = document.getElementById("newTaskUrl").value.trim();
       const reward = Math.max(1, Number(document.getElementById("newTaskReward").value) || 5);
       const slots = Math.max(1, Number(document.getElementById("newTaskSlots").value) || 10);
@@ -681,7 +711,7 @@
       if (!action) { showToast("أدخل نوع الإجراء"); return; }
       if (state.tm < total) { showToast("رصيد TM غير كافٍ"); return; }
 
-      state.tm -= total;
+      state.tm = Number((state.tm - total).toFixed(1));
       state.tasks.unshift({
         id: Date.now(),
         platform: selectedPlatform,
@@ -707,11 +737,10 @@
       if (t.url && /^https?:\/\//i.test(t.url)) {
         window.open(t.url, "_blank", "noopener");
       }
-      // بدون سكرين شوت: يُسجّل كتنفيذ مبدئي لحين ربط التحقق التلقائي بالبوت/الخادم
       t.remaining -= 1;
       t.done = true;
       t.verifyMode = t.platform === "Telegram" ? "bot_auto" : "pending_api_auto";
-      state.tm += t.reward;
+      state.tm = Number((state.tm + t.reward).toFixed(1));
       saveState();
       renderAll();
       showToast(
@@ -745,7 +774,7 @@
     }
 
     function topUpMarket() {
-      state.tm += 25;
+      state.tm = Number((state.tm + 25).toFixed(1));
       saveState();
       renderAll();
       showToast("+25 TM Coins");
@@ -795,7 +824,7 @@
       renderPlatforms("homePlatforms");
       renderPlatforms("accountPlatforms");
       renderEarnAccordion();
-      renderPlatformPills();
+      syncPlatformActionsDropdown();
       renderMarket();
       updateStreakTimer();
       applyLangUI();
