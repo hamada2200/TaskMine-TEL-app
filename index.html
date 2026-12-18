@@ -17,6 +17,7 @@
       --text: #f7f2e7;
       --muted: #b5a88d;
       --ok: #38d399;
+      --warn: #f59e0b;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -110,6 +111,7 @@
       background: linear-gradient(135deg, #d49b27, #f8d06b);
       color: #171105;
     }
+    .btn.sm { padding: 6px 10px; font-size: 11.5px; border-radius: 9px; }
     .btn.connected {
       background: transparent;
       color: var(--ok);
@@ -192,13 +194,21 @@
 
     .mine-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 6px; gap: 6px; }
     .mine-hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .coin-title-top {
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--gold-bright);
+      margin: 4px 0 2px;
+      text-transform: uppercase;
+    }
     .coin-ring {
-      width: 200px; height: 200px; border-radius: 50%; padding: 8px;
+      width: 204px; height: 204px; border-radius: 50%; padding: 8px;
       background: radial-gradient(circle, rgba(255, 217, 125, 0.25), rgba(240, 190, 74, 0.04) 70%);
       box-shadow: 0 0 34px rgba(240, 190, 74, 0.26);
       border: 1px solid rgba(255, 217, 125, 0.45);
       display: flex; align-items: center; justify-content: center;
-      margin: 10px 0 12px; position: relative; overflow: hidden;
+      margin: 8px 0 12px; position: relative; overflow: hidden;
     }
     .coin-ring.full { box-shadow: 0 0 42px rgba(56, 211, 153, 0.35); border-color: rgba(56, 211, 153, 0.7); }
     .coin-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; position: relative; z-index: 2; }
@@ -207,6 +217,13 @@
       background: radial-gradient(circle at 35% 30%, #ffe69e, #d49b27 65%, #7c560d);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #1c1303; font-weight: 900; z-index: 1;
+      box-shadow: inset 0 0 16px rgba(255, 244, 200, 0.65);
+    }
+    .coin-symbol-big {
+      font-size: 40px;
+      line-height: 1;
+      letter-spacing: 1px;
+      font-weight: 900;
     }
     .pending-box {
       width: 100%;
@@ -243,10 +260,18 @@
       border-radius: 14px; padding: 12px; margin-bottom: 8px;
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
+    .task-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .reward-badge {
       background: linear-gradient(135deg, #d49b27, #f8d06b);
       color: #171105; font-weight: 900; font-size: 12px; padding: 4px 8px; border-radius: 8px;
     }
+    .status-pill {
+      font-size: 10.5px; padding: 2px 7px; border-radius: 999px; font-weight: 800;
+      display: inline-block; margin-top: 4px;
+    }
+    .status-pill.active { background: rgba(56, 211, 153, 0.14); color: var(--ok); }
+    .status-pill.paused { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+    .status-pill.ended { background: rgba(181, 168, 141, 0.16); color: var(--muted); }
 
     .nav {
       position: fixed; bottom: 0; left: 0; right: 0;
@@ -327,7 +352,7 @@
       </div>
     </section>
 
-    <!-- 2. اكسب (بدون تنبيهات ثابتة داخل القوائم) -->
+    <!-- 2. اكسب -->
     <section class="page" id="page-earn">
       <div class="earn-banner">
         <h3 data-ar="ادعو واكسب" data-en="Invite & Earn">ادعو واكسب</h3>
@@ -349,16 +374,15 @@
           <span class="badge" id="mineCapBadge">اليوم: 0.0 / 5.0</span>
         </div>
         <div class="mine-hero">
+          <div class="coin-title-top">TELEGRAM COINS</div>
           <div class="coin-ring" id="coinRing">
             <div class="coin-fallback">
-              <div style="font-size:11px;opacity:0.8;">TEL</div>
-              <div style="font-size:15px;">TELEGRAM</div>
-              <div style="font-size:12px;">COINS</div>
+              <div class="coin-symbol-big">TEL</div>
             </div>
-            <img src="telegram-coin.jpg" alt="TELEGRAM COINS" onerror="this.remove();" />
+            <img src="telegram-coin.jpg" alt="TEL" onerror="this.remove();" />
           </div>
           <div style="font-size:12px;color:var(--muted);" data-ar="إجمالي الأصول من TEL" data-en="Total TEL Assets">إجمالي الأصول من TEL</div>
-          <div style="font-size:24px;font-weight:900;color:var(--gold-bright);direction:ltr;" id="telCounter">0.0</div>
+          <div style="font-size:24px;font-weight:900;color:var(--gold-bright);direction:ltr;" id="telCounter">0.0000</div>
           <div class="sub-note" id="mineRateText">معدل الكسب: +0.0005 / ث (سقف 24 ساعة: 5.0)</div>
 
           <div class="pending-box">
@@ -439,15 +463,15 @@
         <select id="taskActionSelect" class="select" onchange="onActionSelectChange()"></select>
 
         <input id="newTaskAction" class="field" placeholder="أو اكتب نوع الإجراء يدوياً" />
-        <input id="newTaskUrl" class="field" placeholder="الهدف: رابط أو اسم المستخدم" />
-        <input id="newTaskReward" class="field" type="number" min="1" value="5" oninput="updateTotalPrice()" placeholder="السعر لكل تنفيذ" />
+        <input id="newTaskUrl" class="field" placeholder="الهدف: رابط أو اسم المستخدم (مطلوب)" />
+        <input id="newTaskReward" class="field" type="number" min="5" step="0.1" value="5" oninput="updateTotalPrice()" placeholder="المكافأة لكل منفذ (الحد الأدنى 5)" />
         <input id="newTaskSlots" class="field" type="number" min="1" value="10" oninput="updateTotalPrice()" placeholder="عدد المنفذين" />
 
         <div class="verify-note" id="createVerifyHint" style="display:none;"></div>
 
         <div class="total-row">
           <span data-ar="إجمالي السعر" data-en="Total Price">إجمالي السعر</span>
-          <span id="totalPriceVal">50</span>
+          <span id="totalPriceVal">50.0</span>
         </div>
         <button class="btn" style="width:100%;" onclick="createTask()" data-ar="نشر المهمة" data-en="Publish Task">نشر المهمة</button>
       </div>
@@ -491,6 +515,8 @@
     const RESET_MS = 48 * 60 * 60 * 1000;
     const DAILY_MINE_CAP = 5.0;
     const DAILY_STREAK_REWARD = 5.0;
+    const MIN_TASK_REWARD = 5.0;
+    const SHARED_TASKS_KEY = "taskmine_shared_tasks_v1";
     const PLATFORMS = ["Telegram", "X", "Facebook", "TikTok", "YouTube"];
 
     const PLATFORM_ACTIONS = {
@@ -533,7 +559,7 @@
     const uid = params.get("uid") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || OWNER_ID;
     const isOwner = String(uid) === OWNER_ID || params.get("admin") === "1";
 
-    const storageKey = "taskmine_final_v8_" + uid;
+    const storageKey = "taskmine_user_v9_" + uid;
     const defaultState = {
       lang: "ar",
       tm: isOwner ? 1000.0 : 0.0,
@@ -544,19 +570,24 @@
       refs: Number(params.get("refs") || 0),
       streak: 0,
       lastClaim: 0,
-      tasks: []
+      completedTaskIds: []
     };
 
     let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(storageKey) || "{}"));
-    state.tasks = Array.isArray(state.tasks) ? state.tasks : [];
-    if (isOwner) state.tm = 1000.0;
+    state.completedTaskIds = Array.isArray(state.completedTaskIds) ? state.completedTaskIds : [];
+
+    let sharedTasks = JSON.parse(localStorage.getItem(SHARED_TASKS_KEY) || "[]");
+    sharedTasks = Array.isArray(sharedTasks) ? sharedTasks : [];
 
     let selectedPlatform = "Telegram";
     let selectedActionKey = "channel_join";
     let marketTab = "earn";
     let openAccordions = {};
 
-    function saveState() { localStorage.setItem(storageKey, JSON.stringify(state)); }
+    function saveState() {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+      localStorage.setItem(SHARED_TASKS_KEY, JSON.stringify(sharedTasks));
+    }
 
     function formatXY(val) {
       const n = Math.max(0, Number(val) || 0);
@@ -568,7 +599,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.remove("show"), 2200);
+      window._t = setTimeout(() => el.classList.remove("show"), 2300);
     }
 
     function applyLangUI() {
@@ -632,7 +663,7 @@
       if (state.lastClaim && Date.now() - state.lastClaim < DAY_MS) return;
       state.streak += 1;
       state.lastClaim = Date.now();
-      if (!isOwner) state.tm = Number((state.tm + DAILY_STREAK_REWARD).toFixed(1));
+      state.tm = Number((Number(state.tm || 0) + DAILY_STREAK_REWARD).toFixed(1));
       saveState();
       renderAll();
       showToast("+5.0 TM Coins");
@@ -670,9 +701,7 @@
             ? "يجب رفع البوت كمشرف في القناة للتحقق التلقائي (بدون لقطة شاشة)."
             : "Promote the bot to admin in the channel for auto-verification (no screenshot).";
         }
-        if (actionKey === "group_join") {
-          return "";
-        }
+        if (actionKey === "group_join") return "";
         if (actionKey === "bot_open") {
           return state.lang === "ar"
             ? "سيفتح المنفذ البوت/التطبيق المصغر بعد الضغط على start مع تأكيد الدخول تلقائياً."
@@ -693,7 +722,7 @@
         return;
       }
       const claimed = state.pendingTel;
-      state.telAssets = Number((state.telAssets + claimed).toFixed(4));
+      state.telAssets = Number((Number(state.telAssets || 0) + claimed).toFixed(4));
       state.pendingTel = 0;
       saveState();
       renderMineUI();
@@ -704,9 +733,13 @@
       );
     }
 
+    function isTaskDoneByMe(task) {
+      return state.completedTaskIds.includes(task.id);
+    }
+
     function renderEarnAccordion() {
       document.getElementById("earnAccordion").innerHTML = PLATFORMS.map(p => {
-        const list = state.tasks.filter(t => t.platform === p && t.remaining > 0);
+        const list = sharedTasks.filter(t => t.platform === p && t.status === "active" && t.remaining > 0 && t.owner !== uid);
         const isOpen = !!openAccordions[p];
         return `
           <div class="acc-item ${isOpen ? "open" : ""}">
@@ -715,16 +748,19 @@
               <span>${isOpen ? "▲" : "▼"}</span>
             </div>
             <div class="acc-body">
-              ${list.length ? list.map(t => `
-                <div class="task-item">
-                  <div>
-                    <div style="font-weight:700;font-size:13.5px;">${t.title}</div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <span class="reward-badge">+${t.reward}</span>
-                    <button class="btn ${t.done ? "connected" : ""}" ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})">${t.done ? (state.lang === "ar" ? "تم" : "Done") : (state.lang === "ar" ? "تنفيذ" : "Do")}</button>
-                  </div>
-                </div>`).join("") : `<div class="empty-txt">${state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks"}</div>`}
+              ${list.length ? list.map(t => {
+                const done = isTaskDoneByMe(t);
+                return `
+                  <div class="task-item">
+                    <div>
+                      <div style="font-weight:700;font-size:13.5px;">${t.title}</div>
+                    </div>
+                    <div class="task-actions">
+                      <span class="reward-badge">+${formatXY(t.reward)}</span>
+                      <button class="btn ${done ? "connected" : ""}" ${done ? "disabled" : ""} onclick="completeTask(${t.id})">${done ? (state.lang === "ar" ? "تم" : "Done") : (state.lang === "ar" ? "تنفيذ" : "Do")}</button>
+                    </div>
+                  </div>`;
+              }).join("") : `<div class="empty-txt">${state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks"}</div>`}
             </div>
           </div>`;
       }).join("");
@@ -772,9 +808,9 @@
     }
 
     function updateTotalPrice() {
-      const r = Math.max(1, Number(document.getElementById("newTaskReward").value) || 0);
-      const s = Math.max(1, Number(document.getElementById("newTaskSlots").value) || 0);
-      document.getElementById("totalPriceVal").textContent = r * s;
+      const r = Number(document.getElementById("newTaskReward").value) || 0;
+      const s = Math.floor(Number(document.getElementById("newTaskSlots").value) || 0);
+      document.getElementById("totalPriceVal").textContent = (r * s).toFixed(1);
     }
 
     function setMarketTab(tab) {
@@ -784,29 +820,43 @@
       renderMarket();
     }
 
+    function isValidTarget(val) {
+      const clean = String(val || "").trim();
+      if (clean.length < 2) return false;
+      return /^https?:\/\/\S+/i.test(clean) || /^@?[A-Za-z0-9_.-]{2,}$/.test(clean) || /^t\.me\/\S+/i.test(clean);
+    }
+
     function createTask() {
       const customAction = document.getElementById("newTaskAction").value.trim();
       const actionObj = (PLATFORM_ACTIONS[selectedPlatform] || []).find(a => a.key === selectedActionKey);
       const action = customAction || (actionObj ? (state.lang === "ar" ? actionObj.ar : actionObj.en) : "");
       const url = document.getElementById("newTaskUrl").value.trim();
-      const reward = Math.max(1, Number(document.getElementById("newTaskReward").value) || 5);
-      const slots = Math.max(1, Number(document.getElementById("newTaskSlots").value) || 10);
-      const total = reward * slots;
+      const reward = Number(document.getElementById("newTaskReward").value) || 0;
+      const slots = Math.floor(Number(document.getElementById("newTaskSlots").value) || 0);
 
-      if (!action) { showToast("أدخل نوع الإجراء"); return; }
-      if (state.tm < total) { showToast("رصيد TM غير كافٍ"); return; }
+      if (!action) { showToast(state.lang === "ar" ? "اختر أو اكتب نوع الإجراء" : "Select or enter action"); return; }
+      if (!isValidTarget(url)) { showToast(state.lang === "ar" ? "أدخل رابطاً أو اسم مستخدم صحيحاً" : "Enter a valid link or @username"); return; }
+      if (reward < MIN_TASK_REWARD) { showToast(state.lang === "ar" ? "الحد الأدنى 5 عملات لكل منفذ" : "Minimum 5 coins per executor"); return; }
+      if (slots < 1) { showToast(state.lang === "ar" ? "أدخل عدد منفذين صحيحاً" : "Enter valid executors count"); return; }
 
-      if (!isOwner) state.tm = Number((state.tm - total).toFixed(1));
-      state.tasks.unshift({
+      const total = Number((reward * slots).toFixed(1));
+      if (Number(state.tm || 0) < total) {
+        showToast(state.lang === "ar" ? "رصيد TM غير كافٍ" : "Insufficient TM balance");
+        return;
+      }
+
+      state.tm = Number((Number(state.tm || 0) - total).toFixed(1));
+      sharedTasks.unshift({
         id: Date.now(),
         platform: selectedPlatform,
         actionKey: selectedActionKey,
         title: action,
         url,
-        reward,
+        reward: Number(reward.toFixed(1)),
+        totalSlots: slots,
         remaining: slots,
-        owner: uid,
-        done: false
+        status: "active",
+        owner: uid
       });
 
       document.getElementById("newTaskAction").value = "";
@@ -814,56 +864,100 @@
       toggleCreateBox();
       saveState();
       renderAll();
-      showToast("تم نشر المهمة");
+      showToast(state.lang === "ar" ? "تم نشر المهمة" : "Task published");
     }
 
     function completeTask(id) {
-      const t = state.tasks.find(x => x.id === id);
-      if (!t || t.done || t.remaining <= 0) return;
+      const t = sharedTasks.find(x => x.id === id);
+      if (!t || t.status !== "active" || t.remaining <= 0) return;
+      if (t.owner === uid) {
+        showToast(state.lang === "ar" ? "لا يمكنك تنفيذ مهمتك الخاصة" : "You cannot complete your own task");
+        return;
+      }
       if (t.platform !== "Telegram") {
         showToast(state.lang === "ar" ? "اربط حساب المنصة أولاً لتفعيل التحقق التلقائي" : "Link platform account first for auto-verify");
         return;
       }
+      if (isTaskDoneByMe(t)) return;
+
       if (t.url && /^https?:\/\//i.test(t.url)) {
         window.open(t.url, "_blank", "noopener");
       }
+
       t.remaining -= 1;
-      t.done = true;
-      t.verifyMode = "bot_auto";
-      if (!isOwner) state.tm = Number((state.tm + t.reward).toFixed(1));
+      if (t.remaining <= 0) t.status = "completed";
+      state.completedTaskIds.push(t.id);
+      state.tm = Number((Number(state.tm || 0) + Number(t.reward || 0)).toFixed(1));
+
       saveState();
       renderAll();
-      showToast(`+${t.reward} TM Coins`);
+      showToast(`+${formatXY(t.reward)} TM Coins`);
+    }
+
+    function toggleTaskStatus(id) {
+      const t = sharedTasks.find(x => x.id === id && x.owner === uid);
+      if (!t || t.status === "cancelled" || t.status === "completed") return;
+      t.status = t.status === "active" ? "paused" : "active";
+      saveState();
+      renderAll();
+      showToast(t.status === "paused" ? "تم إيقاف المهمة مؤقتاً" : "تم استئناف المهمة");
+    }
+
+    function cancelTask(id) {
+      const t = sharedTasks.find(x => x.id === id && x.owner === uid);
+      if (!t || t.status === "cancelled" || t.status === "completed") return;
+      const refund = Number((t.remaining * t.reward).toFixed(1));
+      t.remaining = 0;
+      t.status = "cancelled";
+      state.tm = Number((Number(state.tm || 0) + refund).toFixed(1));
+      saveState();
+      renderAll();
+      showToast(refund > 0 ? `تم الإلغاء واسترداد ${formatXY(refund)} TM` : "تم إلغاء المهمة");
     }
 
     function renderMarket() {
       const f = document.getElementById("marketFilter").value;
-      const list = state.tasks.filter(t => {
+      const list = sharedTasks.filter(t => {
         if (f !== "ALL" && t.platform !== f) return false;
-        return marketTab === "mine" ? t.owner === uid : t.remaining > 0;
+        if (marketTab === "mine") return t.owner === uid;
+        return t.status === "active" && t.remaining > 0 && t.owner !== uid;
       });
+
       document.getElementById("marketTaskList").innerHTML = list.length
-        ? list.map(t => `
-            <div class="task-item">
-              <div>
-                <div style="font-weight:800;font-size:14px;">${t.title}</div>
-                <div class="sub-note">${t.platform}</div>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span class="reward-badge">+${t.reward}</span>
-                ${marketTab === "earn"
-                  ? `<button class="btn ${t.done ? "connected" : ""}" ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})">${t.done ? "تم" : "تنفيذ"}</button>`
-                  : `<span class="sub-note">${t.remaining}</span>`}
-              </div>
-            </div>`).join("")
-        : `<div class="card empty-txt" style="text-align:center;">لا توجد مهام نشطة</div>`;
+        ? list.map(t => {
+            const done = isTaskDoneByMe(t);
+            const statusLabel = t.status === "active"
+              ? (state.lang === "ar" ? "نشطة" : "Active")
+              : t.status === "paused"
+                ? (state.lang === "ar" ? "متوقفة" : "Paused")
+                : (state.lang === "ar" ? "منتهية" : "Ended");
+            const statusClass = t.status === "active" ? "active" : (t.status === "paused" ? "paused" : "ended");
+
+            return `
+              <div class="task-item">
+                <div>
+                  <div style="font-weight:800;font-size:14px;">${t.title}</div>
+                  <div class="sub-note">${t.platform} • ${t.remaining}/${t.totalSlots}</div>
+                  ${marketTab === "mine" ? `<span class="status-pill ${statusClass}">${statusLabel}</span>` : ""}
+                </div>
+                <div class="task-actions">
+                  <span class="reward-badge">+${formatXY(t.reward)}</span>
+                  ${marketTab === "earn"
+                    ? `<button class="btn ${done ? "connected" : ""}" ${done ? "disabled" : ""} onclick="completeTask(${t.id})">${done ? "تم" : "تنفيذ"}</button>`
+                    : `
+                      ${(t.status === "active" || t.status === "paused")
+                        ? `<button class="btn sm ghost" onclick="toggleTaskStatus(${t.id})">${t.status === "active" ? "إيقاف" : "تشغيل"}</button>
+                           <button class="btn sm dark" onclick="cancelTask(${t.id})">إلغاء</button>`
+                        : ""}
+                    `}
+                </div>
+              </div>`;
+          }).join("")
+        : `<div class="card empty-txt" style="text-align:center;">${state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks"}</div>`;
     }
 
     function topUpMarket() {
-      if (!isOwner) state.tm = Number((state.tm + 25).toFixed(1));
-      saveState();
-      renderAll();
-      showToast(isOwner ? "رصيد الأدمن ثابت 1000.0" : "+25.0 TM Coins");
+      showToast(state.lang === "ar" ? "الشحن غير متاح بعد" : "Top-up is not available yet");
     }
 
     function copyInvite(inputId) {
@@ -910,7 +1004,7 @@
       document.getElementById("uidBadge").textContent = `ID: ${uid}`;
       document.getElementById("vipBadge").style.display = isOwner ? "inline-block" : "none";
 
-      const f = formatXY(isOwner ? 1000.0 : state.tm);
+      const f = formatXY(state.tm);
       document.getElementById("homeBalance").textContent = f;
       document.getElementById("marketBalance").textContent = f;
       document.getElementById("accountBalance").textContent = f;
@@ -933,6 +1027,14 @@
       updateStreakTimer();
       applyLangUI();
     }
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === SHARED_TASKS_KEY) {
+        sharedTasks = JSON.parse(e.newValue || "[]");
+        renderEarnAccordion();
+        renderMarket();
+      }
+    });
 
     renderAll();
     setInterval(() => {
