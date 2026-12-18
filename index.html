@@ -54,6 +54,7 @@
       font-weight: 700;
     }
     .badge.vip { background: linear-gradient(90deg, #b8841c, #f5cb62); color: #161004; border: none; }
+    .badge.full { background: rgba(56, 211, 153, 0.16); color: var(--ok); border-color: rgba(56, 211, 153, 0.4); }
     .lang-btn {
       font-size: 11px;
       padding: 4px 10px;
@@ -108,6 +109,11 @@
       cursor: pointer;
       background: linear-gradient(135deg, #d49b27, #f8d06b);
       color: #171105;
+    }
+    .btn.connected {
+      background: transparent;
+      color: var(--ok);
+      border: 1px solid rgba(56, 211, 153, 0.35);
     }
     .btn.ghost {
       background: transparent;
@@ -174,16 +180,17 @@
     .acc-item.open .acc-body { display: block; }
     .verify-note {
       background: rgba(240, 190, 74, 0.08);
-      border: 1px dashed rgba(240, 190, 74, 0.28);
+      border: 1px dashed rgba(240, 190, 74, 0.35);
       border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 11.5px;
+      padding: 9px 11px;
+      font-size: 12px;
       color: var(--gold-bright);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
+      line-height: 1.5;
     }
     .empty-txt { color: var(--muted); font-size: 12.5px; padding: 4px 2px; }
 
-    .mine-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 6px; }
+    .mine-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 6px; gap: 6px; }
     .mine-hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
     .coin-ring {
       width: 200px; height: 200px; border-radius: 50%; padding: 8px;
@@ -193,12 +200,25 @@
       display: flex; align-items: center; justify-content: center;
       margin: 10px 0 12px; position: relative; overflow: hidden;
     }
+    .coin-ring.full { box-shadow: 0 0 42px rgba(56, 211, 153, 0.35); border-color: rgba(56, 211, 153, 0.7); }
     .coin-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; position: relative; z-index: 2; }
     .coin-fallback {
       position: absolute; inset: 10px; border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #ffe69e, #d49b27 65%, #7c560d);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #1c1303; font-weight: 900; z-index: 1;
+    }
+    .pending-box {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
     }
     .lv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
     .lv-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; text-align: center; }
@@ -288,7 +308,7 @@
         <div class="streak-box">
           <div>
             <div class="section-title" style="margin:0;" data-ar="سلسلة تسجيل الدخول" data-en="Daily Check-in Streak">سلسلة تسجيل الدخول</div>
-            <div class="streak-meta"><span data-ar="السلسلة الحالية:" data-en="Current streak:">السلسلة الحالية:</span> <strong id="streakDays">0</strong></div>
+            <div class="streak-meta"><span data-ar="السلسلة الحالية:" data-en="Current streak:">السلسلة الحالية:</span> <strong id="streakDays">0</strong> (+5.0)</div>
             <div class="timer-text" id="streakTimer">متاح للتسجيل الآن</div>
           </div>
           <button class="btn" id="claimStreakBtn" onclick="claimStreak()" data-ar="تسجيل اليوم" data-en="Claim Today">تسجيل اليوم</button>
@@ -307,7 +327,7 @@
       </div>
     </section>
 
-    <!-- 2. اكسب -->
+    <!-- 2. اكسب (بدون تنبيهات ثابتة داخل القوائم) -->
     <section class="page" id="page-earn">
       <div class="earn-banner">
         <h3 data-ar="ادعو واكسب" data-en="Invite & Earn">ادعو واكسب</h3>
@@ -325,11 +345,11 @@
     <section class="page" id="page-mine">
       <div class="card">
         <div class="mine-top">
-          <span style="color:var(--ok);font-weight:700;" data-ar="نشط" data-en="Active">نشط</span>
-          <span class="badge">Lv.1</span>
+          <span style="color:var(--ok);font-weight:700;" id="mineStatusLabel">نشط</span>
+          <span class="badge" id="mineCapBadge">اليوم: 0.0 / 5.0</span>
         </div>
         <div class="mine-hero">
-          <div class="coin-ring">
+          <div class="coin-ring" id="coinRing">
             <div class="coin-fallback">
               <div style="font-size:11px;opacity:0.8;">TEL</div>
               <div style="font-size:15px;">TELEGRAM</div>
@@ -338,9 +358,15 @@
             <img src="telegram-coin.jpg" alt="TELEGRAM COINS" onerror="this.remove();" />
           </div>
           <div style="font-size:12px;color:var(--muted);" data-ar="إجمالي الأصول من TEL" data-en="Total TEL Assets">إجمالي الأصول من TEL</div>
-          <div style="font-size:24px;font-weight:900;color:var(--gold-bright);direction:ltr;" id="telCounter">0.0000</div>
-          <div class="sub-note" id="mineRateText">معدل الكسب: +0.0005 / ث</div>
-          <button class="btn" style="width:100%;margin-top:12px;" onclick="collectTel()" data-ar="تجميع TEL" data-en="Claim TEL">تجميع TEL</button>
+          <div style="font-size:24px;font-weight:900;color:var(--gold-bright);direction:ltr;" id="telCounter">0.0</div>
+          <div class="sub-note" id="mineRateText">معدل الكسب: +0.0005 / ث (سقف 24 ساعة: 5.0)</div>
+
+          <div class="pending-box">
+            <span data-ar="الرصيد الجاهز للتجميع:" data-en="Ready to claim:">الرصيد الجاهز للتجميع:</span>
+            <strong id="pendingTelText" style="color:var(--gold-bright);direction:ltr;">0.0000</strong>
+          </div>
+
+          <button class="btn" style="width:100%;margin-top:12px;" id="collectTelBtn" onclick="collectTel()" data-ar="تجميع TEL" data-en="Claim TEL">تجميع TEL</button>
         </div>
       </div>
 
@@ -412,12 +438,12 @@
         <label class="sub-note" for="taskActionSelect" style="display:block;margin-bottom:4px;" data-ar="نوع الإجراء" data-en="Action Type">نوع الإجراء</label>
         <select id="taskActionSelect" class="select" onchange="onActionSelectChange()"></select>
 
-        <input id="newTaskAction" class="field" placeholder="أو اكتب نوع الإجراء يدوياً (مثال: متابعة، اشتراك، إعجاب)" />
+        <input id="newTaskAction" class="field" placeholder="أو اكتب نوع الإجراء يدوياً" />
         <input id="newTaskUrl" class="field" placeholder="الهدف: رابط أو اسم المستخدم" />
         <input id="newTaskReward" class="field" type="number" min="1" value="5" oninput="updateTotalPrice()" placeholder="السعر لكل تنفيذ" />
         <input id="newTaskSlots" class="field" type="number" min="1" value="10" oninput="updateTotalPrice()" placeholder="عدد المنفذين" />
 
-        <div class="verify-note" id="createVerifyHint"></div>
+        <div class="verify-note" id="createVerifyHint" style="display:none;"></div>
 
         <div class="total-row">
           <span data-ar="إجمالي السعر" data-en="Total Price">إجمالي السعر</span>
@@ -463,37 +489,41 @@
     const OWNER_ID = "8052667357";
     const DAY_MS = 24 * 60 * 60 * 1000;
     const RESET_MS = 48 * 60 * 60 * 1000;
+    const DAILY_MINE_CAP = 5.0;
+    const DAILY_STREAK_REWARD = 5.0;
     const PLATFORMS = ["Telegram", "X", "Facebook", "TikTok", "YouTube"];
 
     const PLATFORM_ACTIONS = {
-      Telegram: ["اشتراك في قناة (البوت مشرف)", "انضمام إلى مجموعة (تحقق تلقائي)", "تفاعل على منشور"],
-      X: ["متابعة الحساب", "إعادة نشر (Retweet)", "إعجاب بمنشور"],
-      Facebook: ["متابعة صفحة", "إعجاب بمنشور", "مشاركة منشور"],
-      TikTok: ["متابعة الحساب", "حفظ الفيديو", "مشاركة الفيديو"],
-      YouTube: ["اشتراك في القناة", "مشاهدة فيديو", "إعجاب بالفيديو"]
-    };
-
-    const VERIFY_NOTES = {
-      Telegram: {
-        ar: "قنوات: ارفع البوت مشرفاً. مجموعات: تحقق تلقائي بدون سكرين شوت.",
-        en: "Channels: promote bot to admin. Groups: auto-verify, no screenshot."
-      },
-      X: {
-        ar: "بدون سكرين شوت — تحقق تلقائي لاحقاً بعد ربط الحساب.",
-        en: "No screenshot — auto-verification later after account link."
-      },
-      Facebook: {
-        ar: "بدون سكرين شوت — تحقق تلقائي لاحقاً بعد ربط الحساب.",
-        en: "No screenshot — auto-verification later after account link."
-      },
-      TikTok: {
-        ar: "بدون سكرين شوت — تحقق تلقائي لاحقاً بعد ربط الحساب.",
-        en: "No screenshot — auto-verification later after account link."
-      },
-      YouTube: {
-        ar: "بدون سكرين شوت — تحقق تلقائي لاحقاً بعد ربط الحساب.",
-        en: "No screenshot — auto-verification later after account link."
-      }
+      Telegram: [
+        { key: "channel_join", ar: "انضمام إلى قناة", en: "Join Channel" },
+        { key: "group_join", ar: "انضمام إلى مجموعة", en: "Join Group" },
+        { key: "bot_open", ar: "فتح بوت / انضمام إلى بوت", en: "Open / Join Bot" },
+        { key: "post_react", ar: "تفاعل مع منشور", en: "React to Post" }
+      ],
+      X: [
+        { key: "follow", ar: "متابعة حساب", en: "Follow Account" },
+        { key: "repost", ar: "إعادة نشر (Retweet)", en: "Repost" },
+        { key: "like", ar: "إعجاب بمنشور", en: "Like Post" },
+        { key: "reply", ar: "تعليق على منشور", en: "Reply to Post" }
+      ],
+      Facebook: [
+        { key: "follow", ar: "متابعة صفحة", en: "Follow Page" },
+        { key: "like", ar: "إعجاب بمنشور", en: "Like Post" },
+        { key: "share", ar: "مشاركة منشور", en: "Share Post" },
+        { key: "comment", ar: "تعليق على منشور", en: "Comment on Post" }
+      ],
+      TikTok: [
+        { key: "follow", ar: "متابعة حساب", en: "Follow Account" },
+        { key: "save", ar: "حفظ الفيديو", en: "Save Video" },
+        { key: "share", ar: "مشاركة الفيديو", en: "Share Video" },
+        { key: "like", ar: "إعجاب بالفيديو", en: "Like Video" }
+      ],
+      YouTube: [
+        { key: "subscribe", ar: "اشتراك في قناة", en: "Subscribe Channel" },
+        { key: "watch", ar: "مشاهدة فيديو", en: "Watch Video" },
+        { key: "like", ar: "إعجاب بالفيديو", en: "Like Video" },
+        { key: "comment", ar: "تعليق على فيديو", en: "Comment on Video" }
+      ]
     };
 
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -503,12 +533,14 @@
     const uid = params.get("uid") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || OWNER_ID;
     const isOwner = String(uid) === OWNER_ID || params.get("admin") === "1";
 
-    const storageKey = "taskmine_clean_v7_" + uid;
+    const storageKey = "taskmine_final_v8_" + uid;
     const defaultState = {
       lang: "ar",
-      tm: isOwner ? 1000 : 0,
-      tel: Number(params.get("tel") || 0),
+      tm: isOwner ? 1000.0 : 0.0,
+      telAssets: Number(params.get("tel") || 0),
       pendingTel: 0,
+      dailyMined: 0,
+      mineWindowStart: Date.now(),
       refs: Number(params.get("refs") || 0),
       streak: 0,
       lastClaim: 0,
@@ -517,18 +549,17 @@
 
     let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(storageKey) || "{}"));
     state.tasks = Array.isArray(state.tasks) ? state.tasks : [];
-    if (isOwner && (Number(state.tm) === 10000 || Number(state.tm) === 10010 || Number(state.tm) === 10015)) {
-      state.tm = 1000;
-    }
+    if (isOwner) state.tm = 1000.0;
 
     let selectedPlatform = "Telegram";
+    let selectedActionKey = "channel_join";
     let marketTab = "earn";
     let openAccordions = {};
 
     function saveState() { localStorage.setItem(storageKey, JSON.stringify(state)); }
 
-    function formatTM(val) {
-      const n = Number(val) || 0;
+    function formatXY(val) {
+      const n = Math.max(0, Number(val) || 0);
       return n.toFixed(1);
     }
 
@@ -565,13 +596,20 @@
     }
 
     function renderPlatforms(id) {
-      document.getElementById(id).innerHTML = PLATFORMS.map(p => `
-        <div class="platform-row">
-          <span class="platform-name">${p}</span>
-          <button class="btn ghost" onclick="deferLink('${p}')">
-            ${state.lang === "ar" ? "ربط" : "Link"}
-          </button>
-        </div>`).join("");
+      document.getElementById(id).innerHTML = PLATFORMS.map(p => {
+        if (p === "Telegram") {
+          return `
+            <div class="platform-row">
+              <span class="platform-name">Telegram</span>
+              <button class="btn connected" disabled>${state.lang === "ar" ? "متصل" : "Connected"}</button>
+            </div>`;
+        }
+        return `
+          <div class="platform-row">
+            <span class="platform-name">${p}</span>
+            <button class="btn ghost" onclick="deferLink('${p}')">${state.lang === "ar" ? "ربط" : "Link"}</button>
+          </div>`;
+      }).join("");
     }
 
     function deferLink(p) {
@@ -594,10 +632,10 @@
       if (state.lastClaim && Date.now() - state.lastClaim < DAY_MS) return;
       state.streak += 1;
       state.lastClaim = Date.now();
-      state.tm = Number((state.tm + 10).toFixed(1));
+      if (!isOwner) state.tm = Number((state.tm + DAILY_STREAK_REWARD).toFixed(1));
       saveState();
       renderAll();
-      showToast("+10 TM Coins");
+      showToast("+5.0 TM Coins");
     }
 
     function updateStreakTimer() {
@@ -618,23 +656,58 @@
       txt.textContent = `${h}:${m}:${s}`;
     }
 
+    function checkDailyMineWindow() {
+      if (!state.mineWindowStart || Date.now() - state.mineWindowStart >= DAY_MS) {
+        state.mineWindowStart = Date.now();
+        state.dailyMined = 0;
+      }
+    }
+
+    function getConditionalVerifyHint(platform, actionKey) {
+      if (platform === "Telegram") {
+        if (actionKey === "channel_join") {
+          return state.lang === "ar"
+            ? "يجب رفع البوت كمشرف في القناة للتحقق التلقائي (بدون لقطة شاشة)."
+            : "Promote the bot to admin in the channel for auto-verification (no screenshot).";
+        }
+        if (actionKey === "group_join") {
+          return "";
+        }
+        if (actionKey === "bot_open") {
+          return state.lang === "ar"
+            ? "سيفتح المنفذ البوت/التطبيق المصغر بعد الضغط على start مع تأكيد الدخول تلقائياً."
+            : "Executor opens the bot/mini app after start with automatic confirmation.";
+        }
+        return state.lang === "ar"
+          ? "تحقق تلقائي عبر البوت دون الحاجة إلى لقطة شاشة."
+          : "Auto-verified via bot with no screenshot required.";
+      }
+      return state.lang === "ar"
+        ? "بدون لقطة شاشة — التحقق التلقائي يُفعّل بعد ربط الحساب."
+        : "No screenshot — auto-verification activates after linking the account.";
+    }
+
     function collectTel() {
       if (state.pendingTel <= 0) {
         showToast(state.lang === "ar" ? "لا يوجد رصيد للتجميع بعد" : "Nothing to claim yet");
         return;
       }
-      state.tel += state.pendingTel;
+      const claimed = state.pendingTel;
+      state.telAssets = Number((state.telAssets + claimed).toFixed(4));
       state.pendingTel = 0;
       saveState();
-      document.getElementById("telCounter").textContent = state.tel.toFixed(4);
-      showToast("تم تجميع TEL");
+      renderMineUI();
+      showToast(
+        state.lang === "ar"
+          ? `تمت إضافة +${claimed.toFixed(4)} إلى أصول TEL`
+          : `Added +${claimed.toFixed(4)} to TEL assets`
+      );
     }
 
     function renderEarnAccordion() {
       document.getElementById("earnAccordion").innerHTML = PLATFORMS.map(p => {
         const list = state.tasks.filter(t => t.platform === p && t.remaining > 0);
         const isOpen = !!openAccordions[p];
-        const note = VERIFY_NOTES[p][state.lang] || VERIFY_NOTES[p].ar;
         return `
           <div class="acc-item ${isOpen ? "open" : ""}">
             <div class="acc-head" onclick="openAccordions['${p}']=!openAccordions['${p}'];renderEarnAccordion();">
@@ -642,7 +715,6 @@
               <span>${isOpen ? "▲" : "▼"}</span>
             </div>
             <div class="acc-body">
-              <div class="verify-note">${note}</div>
               ${list.length ? list.map(t => `
                 <div class="task-item">
                   <div>
@@ -650,7 +722,7 @@
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;">
                     <span class="reward-badge">+${t.reward}</span>
-                    <button class="btn ${t.done ? "ghost" : ""}" ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})">${t.done ? (state.lang === "ar" ? "تم" : "Done") : (state.lang === "ar" ? "تنفيذ" : "Do")}</button>
+                    <button class="btn ${t.done ? "connected" : ""}" ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})">${t.done ? (state.lang === "ar" ? "تم" : "Done") : (state.lang === "ar" ? "تنفيذ" : "Do")}</button>
                   </div>
                 </div>`).join("") : `<div class="empty-txt">${state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks"}</div>`}
             </div>
@@ -663,20 +735,33 @@
       const aSel = document.getElementById("taskActionSelect");
       pSel.value = selectedPlatform;
       const actions = PLATFORM_ACTIONS[selectedPlatform] || [];
-      aSel.innerHTML = actions.map(a => `<option value="${a}">${a}</option>`).join("");
-      document.getElementById("createVerifyHint").textContent = VERIFY_NOTES[selectedPlatform][state.lang];
+      if (!actions.some(a => a.key === selectedActionKey)) {
+        selectedActionKey = actions[0] ? actions[0].key : "";
+      }
+      aSel.innerHTML = actions.map(a => `<option value="${a.key}">${state.lang === "ar" ? a.ar : a.en}</option>`).join("");
+      aSel.value = selectedActionKey;
+
+      const hint = getConditionalVerifyHint(selectedPlatform, selectedActionKey);
+      const hintEl = document.getElementById("createVerifyHint");
+      if (hint) {
+        hintEl.textContent = hint;
+        hintEl.style.display = "block";
+      } else {
+        hintEl.textContent = "";
+        hintEl.style.display = "none";
+      }
     }
 
     function onPlatformSelectChange() {
       selectedPlatform = document.getElementById("taskPlatformSelect").value;
+      const actions = PLATFORM_ACTIONS[selectedPlatform] || [];
+      selectedActionKey = actions[0] ? actions[0].key : "";
       syncPlatformActionsDropdown();
     }
 
     function onActionSelectChange() {
-      const customInput = document.getElementById("newTaskAction");
-      if (!customInput.value.trim()) {
-        customInput.placeholder = document.getElementById("taskActionSelect").value;
-      }
+      selectedActionKey = document.getElementById("taskActionSelect").value;
+      syncPlatformActionsDropdown();
     }
 
     function toggleCreateBox() {
@@ -701,8 +786,8 @@
 
     function createTask() {
       const customAction = document.getElementById("newTaskAction").value.trim();
-      const selectedAction = document.getElementById("taskActionSelect").value;
-      const action = customAction || selectedAction;
+      const actionObj = (PLATFORM_ACTIONS[selectedPlatform] || []).find(a => a.key === selectedActionKey);
+      const action = customAction || (actionObj ? (state.lang === "ar" ? actionObj.ar : actionObj.en) : "");
       const url = document.getElementById("newTaskUrl").value.trim();
       const reward = Math.max(1, Number(document.getElementById("newTaskReward").value) || 5);
       const slots = Math.max(1, Number(document.getElementById("newTaskSlots").value) || 10);
@@ -711,10 +796,11 @@
       if (!action) { showToast("أدخل نوع الإجراء"); return; }
       if (state.tm < total) { showToast("رصيد TM غير كافٍ"); return; }
 
-      state.tm = Number((state.tm - total).toFixed(1));
+      if (!isOwner) state.tm = Number((state.tm - total).toFixed(1));
       state.tasks.unshift({
         id: Date.now(),
         platform: selectedPlatform,
+        actionKey: selectedActionKey,
         title: action,
         url,
         reward,
@@ -734,20 +820,20 @@
     function completeTask(id) {
       const t = state.tasks.find(x => x.id === id);
       if (!t || t.done || t.remaining <= 0) return;
+      if (t.platform !== "Telegram") {
+        showToast(state.lang === "ar" ? "اربط حساب المنصة أولاً لتفعيل التحقق التلقائي" : "Link platform account first for auto-verify");
+        return;
+      }
       if (t.url && /^https?:\/\//i.test(t.url)) {
         window.open(t.url, "_blank", "noopener");
       }
       t.remaining -= 1;
       t.done = true;
-      t.verifyMode = t.platform === "Telegram" ? "bot_auto" : "pending_api_auto";
-      state.tm = Number((state.tm + t.reward).toFixed(1));
+      t.verifyMode = "bot_auto";
+      if (!isOwner) state.tm = Number((state.tm + t.reward).toFixed(1));
       saveState();
       renderAll();
-      showToast(
-        state.lang === "ar"
-          ? `تم التنفيذ بدون سكرين شوت (+${t.reward} TM)`
-          : `Completed without screenshot (+${t.reward} TM)`
-      );
+      showToast(`+${t.reward} TM Coins`);
     }
 
     function renderMarket() {
@@ -766,7 +852,7 @@
               <div style="display:flex;align-items:center;gap:6px;">
                 <span class="reward-badge">+${t.reward}</span>
                 ${marketTab === "earn"
-                  ? `<button class="btn ${t.done ? "ghost" : ""}" ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})">${t.done ? "تم" : "تنفيذ"}</button>`
+                  ? `<button class="btn ${t.done ? "connected" : ""}" ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})">${t.done ? "تم" : "تنفيذ"}</button>`
                   : `<span class="sub-note">${t.remaining}</span>`}
               </div>
             </div>`).join("")
@@ -774,10 +860,10 @@
     }
 
     function topUpMarket() {
-      state.tm = Number((state.tm + 25).toFixed(1));
+      if (!isOwner) state.tm = Number((state.tm + 25).toFixed(1));
       saveState();
       renderAll();
-      showToast("+25 TM Coins");
+      showToast(isOwner ? "رصيد الأدمن ثابت 1000.0" : "+25.0 TM Coins");
     }
 
     function copyInvite(inputId) {
@@ -789,8 +875,8 @@
     function shareInvite(inputId) {
       const url = document.getElementById(inputId).value;
       const text = state.lang === "ar"
-        ? "انضم إلى TaskMine TEL واكسب 5 عملات + نسبة تعدين:"
-        : "Join TaskMine TEL & earn 5 coins + boost:";
+        ? "انضم إلى TaskMine TEL واكسب 5.0 عملات + نسبة تعدين:"
+        : "Join TaskMine TEL & earn 5.0 coins + boost:";
       if (tg && typeof tg.openTelegramLink === "function") {
         tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
         return;
@@ -802,11 +888,29 @@
       copyInvite(inputId);
     }
 
+    function renderMineUI() {
+      checkDailyMineWindow();
+      const isFull = state.dailyMined >= DAILY_MINE_CAP;
+      const statusEl = document.getElementById("mineStatusLabel");
+      const capEl = document.getElementById("mineCapBadge");
+      const ringEl = document.getElementById("coinRing");
+
+      statusEl.textContent = isFull
+        ? (state.lang === "ar" ? "ممتلئ — جاهز للتجميع" : "Full — Ready to Claim")
+        : (state.lang === "ar" ? "نشط" : "Active");
+      capEl.textContent = `اليوم: ${formatXY(state.dailyMined)} / 5.0`;
+      capEl.className = isFull ? "badge full" : "badge";
+      ringEl.className = isFull ? "coin-ring full" : "coin-ring";
+
+      document.getElementById("telCounter").textContent = Number(state.telAssets || 0).toFixed(4);
+      document.getElementById("pendingTelText").textContent = Number(state.pendingTel || 0).toFixed(4);
+    }
+
     function renderAll() {
       document.getElementById("uidBadge").textContent = `ID: ${uid}`;
       document.getElementById("vipBadge").style.display = isOwner ? "inline-block" : "none";
 
-      const f = formatTM(state.tm);
+      const f = formatXY(isOwner ? 1000.0 : state.tm);
       document.getElementById("homeBalance").textContent = f;
       document.getElementById("marketBalance").textContent = f;
       document.getElementById("accountBalance").textContent = f;
@@ -815,7 +919,6 @@
       document.getElementById("refsCount").textContent = state.refs;
       const boost = state.refs * 5;
       document.getElementById("refBoost").textContent = `+${boost}%`;
-      document.getElementById("telCounter").textContent = state.tel.toFixed(4);
 
       const refUrl = `https://t.me/TaskMineTEL_bot?start=ref_${uid}`;
       document.getElementById("inviteLinkHome").value = refUrl;
@@ -826,15 +929,26 @@
       renderEarnAccordion();
       syncPlatformActionsDropdown();
       renderMarket();
+      renderMineUI();
       updateStreakTimer();
       applyLangUI();
     }
 
     renderAll();
     setInterval(() => {
+      checkDailyMineWindow();
       const rate = 0.0005 * (1 + (state.refs * 5) / 100);
-      state.pendingTel += rate;
-      document.getElementById("mineRateText").textContent = `معدل الكسب: +${rate.toFixed(4)} / ث`;
+      const remainingCap = Math.max(0, DAILY_MINE_CAP - state.dailyMined);
+      if (remainingCap > 0) {
+        const gain = Math.min(rate, remainingCap);
+        state.dailyMined = Number((state.dailyMined + gain).toFixed(6));
+        state.pendingTel = Number((state.pendingTel + gain).toFixed(6));
+      }
+      document.getElementById("mineRateText").textContent =
+        state.lang === "ar"
+          ? `معدل الكسب: +${rate.toFixed(4)} / ث (سقف 24 ساعة: 5.0)`
+          : `Rate: +${rate.toFixed(4)} / s (24h cap: 5.0)`;
+      renderMineUI();
       updateStreakTimer();
     }, 1000);
   </script>
