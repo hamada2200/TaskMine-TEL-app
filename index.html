@@ -298,6 +298,7 @@
       background: #1f180b; color: var(--gold-bright); border: 1px solid var(--gold);
       padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
       z-index: 50; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+      max-width: 92vw; text-align: center;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -594,6 +595,16 @@
     let openAccordions = {};
     let verifyingTaskId = null;
 
+    function detectTaskChatType(taskObj) {
+      if (!taskObj) return "group";
+      const explicit = String(taskObj.chatType || "").toLowerCase().trim();
+      if (explicit === "channel" || explicit === "group") return explicit;
+      if (taskObj.actionKey === "channel_join") return "channel";
+      if (taskObj.actionKey === "group_join") return "group";
+      const combined = String(taskObj.title || "") + " " + String(taskObj.type || "");
+      return /قناة|channel/i.test(combined) ? "channel" : "group";
+    }
+
     function saveState() {
       localStorage.setItem(storageKey, JSON.stringify(state));
       localStorage.setItem(SHARED_TASKS_KEY, JSON.stringify(sharedTasks));
@@ -605,7 +616,7 @@
         const res = await fetch(BJS_WEBHOOK_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(Object.assign({ action, uid }, extra))
+          body: JSON.stringify(Object.assign({ action, uid: String(uid) }, extra))
         });
         const text = await res.text();
         const data = JSON.parse(text);
@@ -634,7 +645,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.remove("show"), 2600);
+      window._t = setTimeout(() => el.classList.remove("show"), 2800);
     }
 
     function applyLangUI() {
@@ -820,26 +831,29 @@
       showToast(state.lang === "ar" ? "بعد الانضمام اضغط على زر تحقق" : "After joining, tap Verify");
     }
 
-    async function verifyTask(id) {
+    async function verifyTask(id, isRetry = false) {
       const t = sharedTasks.find(x => x.id === id);
       if (!t || t.status !== "active" || t.remaining <= 0) return;
       if (t.owner === uid) return;
       if (isTaskDoneByMe(t)) return;
-      if (verifyingTaskId === id) return;
+      if (verifyingTaskId === id && !isRetry) return;
 
       verifyingTaskId = id;
       renderEarnAccordion();
       renderMarket();
 
+      const chatType = detectTaskChatType(t);
       const res = await syncWithBjs("verify", {
         taskId: t.id,
-        url: t.url,
-        actionKey: t.actionKey || "channel_join"
+        url: t.url || "",
+        chatId: t.chatId || "",
+        type: t.title || "",
+        chatType: chatType,
+        actionKey: t.actionKey || (chatType === "channel" ? "channel_join" : "group_join")
       });
 
-      verifyingTaskId = null;
-
       if (res && res.verified === true) {
+        verifyingTaskId = null;
         state.pendingVerifyIds = state.pendingVerifyIds.filter(x => x !== t.id);
         if (!state.completedTaskIds.includes(t.id)) {
           state.completedTaskIds.push(t.id);
@@ -848,16 +862,21 @@
         saveState();
         renderAll();
         showToast(`تم التحقق! +${formatXY(t.reward)} TM Coins`);
-      } else {
-        renderEarnAccordion();
-        renderMarket();
-        showToast(
-          (res && res.message) ||
-          (state.lang === "ar"
-            ? "لم يتم التحقق من الانضمام بعد — تأكد من الانضمام ثم أعد المحاولة"
-            : "Membership not verified yet — join and try again")
-        );
+        return;
       }
+
+      if (!isRetry) {
+        setTimeout(() => verifyTask(id, true), 1800);
+        return;
+      }
+
+      verifyingTaskId = null;
+      renderEarnAccordion();
+      renderMarket();
+      const defaultErr = chatType === "channel"
+        ? (state.lang === "ar" ? "عذراً، لم تشترك في القناة" : "Sorry, you haven't joined the channel")
+        : (state.lang === "ar" ? "عذراً، لم تشترك في المجموعة" : "Sorry, you haven't joined the group");
+      showToast((res && res.message) || defaultErr);
     }
 
     function renderTaskActionButtons(t, compact = false) {
@@ -982,10 +1001,15 @@
         return;
       }
 
+      const chatType = selectedActionKey === "channel_join" || /قناة|channel/i.test(action)
+        ? "channel"
+        : "group";
+
       const newTask = {
         id: Date.now(),
         platform: selectedPlatform,
         actionKey: selectedActionKey,
+        chatType: chatType,
         title: action,
         url,
         reward: Number(reward.toFixed(1)),
