@@ -740,31 +740,15 @@
       }
     }
 
-    function getConditionalVerifyHint(platform, actionKey) {
-      if (platform === "Telegram") {
-        if (actionKey === "channel_join") {
-          return state.lang === "ar"
-            ? "يجب رفع البوت كمشرف في القناة للتحقق التلقائي (بدون لقطة شاشة)."
-            : "Promote the bot to admin in the channel for auto-verification (no screenshot).";
-        }
-        if (actionKey === "group_join") {
-          return state.lang === "ar"
-            ? "أضف البوت كمشرف في المجموعة لتمكين التحقق التلقائي من الانضمام."
-            : "Add the bot as admin in the group to enable automatic join verification.";
-        }
-        if (actionKey === "bot_open") {
-          return state.lang === "ar"
-            ? "سيفتح المنفذ البوت/التطبيق المصغر بعد الضغط على start مع تأكيد الدخول تلقائياً."
-            : "Executor opens the bot/mini app after start with automatic confirmation.";
-        }
+        function getConditionalVerifyHint(platform, actionKey) {
+      if (platform === "Telegram" && actionKey === "channel_join") {
         return state.lang === "ar"
-          ? "تحقق تلقائي عبر البوت دون الحاجة إلى لقطة شاشة."
-          : "Auto-verified via bot with no screenshot required.";
+          ? "📢 للقناة العامة: يكفي رفع البوت كمشرف فيها فقط.\n🔒 للقناة الخاصة: ارفع البوت كمشرف وأعد توجيه أي منشور منها للبوت في الخاص أولاً ليتم ربطها تلقائياً."
+          : "📢 Public Channel: Just promote the bot to admin.\n🔒 Private Channel: Promote the bot to admin and forward any post from it to the bot first to link automatically.";
       }
-      return state.lang === "ar"
-        ? "بدون لقطة شاشة — التحقق التلقائي يُفعّل بعد ربط الحساب."
-        : "No screenshot — auto-verification activates after linking the account.";
+      return "";
     }
+
 
     function collectTel() {
       if (state.pendingTel <= 0) {
