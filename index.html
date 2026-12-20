@@ -982,7 +982,7 @@
       return /^https?:\/\/\S+/i.test(clean) || /^@?[A-Za-z0-9_.-]{2,}$/.test(clean) || /^t\.me\/\S+/i.test(clean);
     }
 
-    function createTask() {
+        function createTask() {
       const customAction = document.getElementById("newTaskAction").value.trim();
       const actionObj = (PLATFORM_ACTIONS[selectedPlatform] || []).find(a => a.key === selectedActionKey);
       const action = customAction || (actionObj ? (state.lang === "ar" ? actionObj.ar : actionObj.en) : "");
@@ -994,6 +994,29 @@
       if (!isValidTarget(url)) { showToast(state.lang === "ar" ? "أدخل رابطاً أو اسم مستخدم صحيحاً" : "Enter a valid link or @username"); return; }
       if (reward < MIN_TASK_REWARD) { showToast(state.lang === "ar" ? "الحد الأدنى 5 عملات لكل منفذ" : "Minimum 5 coins per executor"); return; }
       if (slots < 1) { showToast(state.lang === "ar" ? "أدخل عدد منفذين صحيحاً" : "Enter valid executors count"); return; }
+
+      // دالة توحيد صيغة الرابط لمنع تكرار نفس القناة أو المجموعة أو الرابط
+      const normUrl = (u) => {
+        let s = String(u || "").trim().toLowerCase();
+        if (s.includes("+") || s.includes("joinchat")) {
+          return s.replace(/https?:\/\//g, "").replace(/\/+$/, "");
+        }
+        return s.replace(/https?:\/\/t\.me\//g, "").replace(/t\.me\//g, "").replace(/\//g, "").replace(/@/g, "").trim();
+      };
+
+      const targetClean = normUrl(url);
+      const duplicateActive = sharedTasks.some(t =>
+        (t.status === "active" || t.status === "paused") &&
+        Number(t.remaining || 0) > 0 &&
+        normUrl(t.url) === targetClean
+      );
+
+      if (duplicateActive) {
+        showToast(state.lang === "ar"
+          ? "عذراً، لديك مهمة نشطة فعلاً لهذا الرابط! انتظر حتى تنتهي أو غيّر الرابط."
+          : "Sorry, you already have an active task for this link!");
+        return;
+      }
 
       const total = Number((reward * slots).toFixed(1));
       if (Number(state.tm || 0) < total) {
@@ -1009,7 +1032,7 @@
         id: Date.now(),
         platform: selectedPlatform,
         actionKey: selectedActionKey,
-        chatType: chatType,
+        chatType,
         title: action,
         url,
         reward: Number(reward.toFixed(1)),
@@ -1019,7 +1042,7 @@
         owner: uid
       };
 
-      state.tm = Number((Number(state.tm || 0) - total).toFixed(1));
+      state.tm = Number(((state.tm || 0) - total).toFixed(1));
       sharedTasks.unshift(newTask);
 
       document.getElementById("newTaskAction").value = "";
@@ -1030,6 +1053,7 @@
       syncWithBjs("create", { task: newTask });
       showToast(state.lang === "ar" ? "تم نشر المهمة" : "Task published");
     }
+
 
     function toggleTaskStatus(id) {
       const t = sharedTasks.find(x => x.id === id && x.owner === uid);
