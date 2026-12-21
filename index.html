@@ -714,84 +714,148 @@
       document.getElementById(id).innerHTML = PLATFORMS.map(p => {
         if (p === "Telegram") {
           return `
-            <div class="platform-row">
-              <span class="platform-name">Telegram</span>
-              <button class="btn connected" disabled>${state.lang === "ar" ? "متصل" : "Connected"}</button>
-            </div>`;
+  <script>
+    const OWNER_ID = "8052667357";
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const RESET_MS = 48 * 60 * 60 * 1000;
+    const DAILY_MINE_CAP = 5.0;
+    const DAILY_STREAK_REWARD = 5.0;
+    const MIN_TASK_REWARD = 5.0;
+    const SHARED_TASKS_KEY = "taskmine_shared_tasks_v1";
+    const BJS_WEBHOOK_URL = "https://bots.business";
+    const PLATFORMS = ["Telegram", "X", "Facebook", "TikTok", "YouTube"];
+
+    const PLATFORM_ACTIONS = {
+      Telegram: [
+        { key: "channel_join", ar: "انضم إلى قناة", en: "Join Channel" },
+        { key: "group_join", ar: "انضم إلى مجموعة", en: "Join Group" },
+        { key: "bot_open", ar: "ابدأ Bot", en: "Start Bot" },
+        { key: "post_react", ar: "تفاعل مع منشور", en: "React to Post" }
+      ],
+      X: [
+        { key: "follow", ar: "تابع حساب", en: "Follow Account" },
+        { key: "repost", ar: "إعادة نشر (Retweet)", en: "Repost" },
+        { key: "like", ar: "إعجاب بمنشور", en: "Like Post" },
+        { key: "reply", ar: "تعليق على منشور", en: "Reply to Post" }
+      ],
+      Facebook: [
+        { key: "follow", ar: "تابع صفحة", en: "Follow Page" },
+        { key: "like", ar: "إعجاب بمنشور", en: "Like Post" },
+        { key: "share", ar: "مشاركة منشور", en: "Share Post" },
+        { key: "comment", ar: "تعليق على منشور", en: "Comment on Post" }
+      ],
+      TikTok: [
+        { key: "follow", ar: "تابع حساب", en: "Follow Account" },
+        { key: "save", ar: "حفظ الفيديو", en: "Save Video" },
+        { key: "share", ar: "مشاركة الفيديو", en: "Share Video" },
+        { key: "like", ar: "إعجاب بالفيديو", en: "Like Video" }
+      ],
+      YouTube: [
+        { key: "subscribe", ar: "اشترك في قناة", en: "Subscribe Channel" },
+        { key: "watch", ar: "مشاهدة فيديو", en: "Watch Video" },
+        { key: "like", ar: "إعجاب بالفيديو", en: "Like Video" },
+        { key: "comment", ar: "تعليق على فيديو", en: "Comment on Video" }
+      ]
+    };
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const params = new URLSearchParams(location.search);
+    const uid = params.get("uid") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || OWNER_ID;
+    const isOwner = String(uid) === OWNER_ID || params.get("admin") === "1";
+
+    const storageKey = "taskmine_user_v11_" + uid;
+    const defaultState = {
+      lang: "ar", tm: isOwner ? 1000.0 : 0.0, telAssets: Number(params.get("tel") || 0),
+      pendingTel: 0, dailyMined: 0, mineWindowStart: Date.now(), refs: Number(params.get("refs") || 0),
+      streak: 0, lastClaim: 0, linkedAccounts: { Telegram: "@" + uid },
+      completedTaskIds: [], submittedProofIds: [], pendingVerifyIds: []
+    };
+
+    let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(storageKey) || "{}"));
+    if (!state.linkedAccounts) state.linkedAccounts = { Telegram: "@" + uid };
+    state.linkedAccounts.Telegram = "@" + uid;
+
+    let sharedTasks = JSON.parse(localStorage.getItem(SHARED_TASKS_KEY) || "[]");
+    let openAccordions = { Telegram: true };
+    let marketTab = "earn", selectedPlatform = "Telegram", selectedActionKey = "channel_join";
+    let verifyingTaskId = null, activeProofTaskId = null, selectedProofFiles = {}, proofTimers = {};
+    let linkingPlatform = null, linkStep = 1, currentLinkCode = "";
+
+    function saveState() {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+      localStorage.setItem(SHARED_TASKS_KEY, JSON.stringify(sharedTasks));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function formatXY(n) { return Number(n || 0).toFixed(1); }
+
+    function copyTextRaw(txt) {
+      navigator.clipboard?.writeText(String(txt).trim());
+      showToast(state.lang === "ar" ? "تم النسخ" : "Copied");
+    }
+
+    async function syncWithBjs(action, extra = {}) {
+      if (!BJS_WEBHOOK_URL) return null;
+      try {
+        const res = await fetch(BJS_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, uid, ...extra })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          if (Number(data.bonus || 0) > 0) {
+            state.tm = Number(((state.tm || 0) + Number(data.bonus)).toFixed(1));
+            showToast(state.lang === "ar" ? "تم إضافة +" + data.bonus + " TM مكافأة!" : "+" + data.bonus + " TM added!");
+          }
+          if (Array.isArray(data.tasks)) {
+            sharedTasks = data.tasks;
+            localStorage.setItem(SHARED_TASKS_KEY, JSON.stringify(sharedTasks));
+          }
+          if (Array.isArray(data.completedTaskIds)) {
+            state.completedTaskIds = Array.from(new Set([...(state.completedTaskIds || []), ...data.completedTaskIds]));
+          }
+          if (data.linkedAccounts && typeof data.linkedAccounts === "object") {
+            state.linkedAccounts = Object.assign({}, state.linkedAccounts, data.linkedAccounts);
+          }
+          saveState();
+          renderAll();
         }
-        return `
-          <div class="platform-row">
-            <span class="platform-name">${p}</span>
-            <button class="btn ghost" onclick="deferLink('${p}')">${state.lang === "ar" ? "ربط" : "Link"}</button>
-          </div>`;
-      }).join("");
+        return data;
+      } catch (e) { return null; }
     }
 
-    function deferLink(p) {
-      showToast(
-        state.lang === "ar"
-          ? `ربط ${p} سيُفعّل لاحقاً مع التحقق التلقائي`
-          : `${p} linking will be enabled later with auto-verify`
-      );
+    function toggleLang() { state.lang = state.lang === "ar" ? "en" : "ar"; saveState(); renderAll(); }
+
+    function applyLangUI() {
+      const isAr = state.lang === "ar";
+      document.documentElement.lang = isAr ? "ar" : "en";
+      document.documentElement.dir = isAr ? "rtl" : "ltr";
+      document.getElementById("langBtnTop").textContent = isAr ? "EN" : "عربي";
+      document.getElementById("langBtnBottom").textContent = isAr ? "EN" : "عربي";
+      document.querySelectorAll("[data-ar]").forEach(el => {
+        el.textContent = isAr ? el.getAttribute("data-ar") : el.getAttribute("data-en");
+      });
+      document.getElementById("newTaskDesc").placeholder = isAr ? "وصف المهمة أو تعليمات إضافية (اختياري)" : "Task description (optional)";
+      document.getElementById("newTaskUrl").placeholder = isAr ? "الهدف: رابط أو اسم المستخدم (مطلوب)" : "Target link or @username";
+      document.getElementById("toggleCreateBtn").textContent = isAr ? "+ إنشاء" : "+ Create";
     }
 
-    function checkStreakExpiry() {
-      if (state.lastClaim > 0 && Date.now() - state.lastClaim > RESET_MS) {
-        state.streak = 0;
-        saveState();
-      }
-    }
-
-    function claimStreak() {
-      checkStreakExpiry();
-      if (state.lastClaim && Date.now() - state.lastClaim < DAY_MS) return;
-      state.streak += 1;
-      state.lastClaim = Date.now();
-      state.tm = Number((Number(state.tm || 0) + DAILY_STREAK_REWARD).toFixed(1));
-      saveState();
-      renderAll();
-      showToast("+5.0 TM Coins");
-    }
-
-    function updateStreakTimer() {
-      checkStreakExpiry();
-      const btn = document.getElementById("claimStreakBtn");
-      const txt = document.getElementById("streakTimer");
-      const elapsed = Date.now() - (state.lastClaim || 0);
-      if (!state.lastClaim || elapsed >= DAY_MS) {
-        btn.disabled = false;
-        txt.textContent = state.lang === "ar" ? "متاح للتسجيل الآن" : "Available now";
-        return;
-      }
-      btn.disabled = true;
-      const rem = DAY_MS - elapsed;
-      const h = String(Math.floor(rem / 3600000)).padStart(2, "0");
-      const m = String(Math.floor((rem % 3600000) / 60000)).padStart(2, "0");
-      const s = String(Math.floor((rem % 60000) / 1000)).padStart(2, "0");
-      txt.textContent = `${h}:${m}:${s}`;
-    }
-
-    function checkDailyMineWindow() {
-      if (!state.mineWindowStart || Date.now() - state.mineWindowStart >= DAY_MS) {
-        state.mineWindowStart = Date.now();
-        state.dailyMined = 0;
-      }
-    }
-
-            function getConditionalVerifyHint(platform, actionKey) {
-      if (platform === "Telegram") {
-        if (actionKey === "channel_join") {
-          return state.lang === "ar"
-            ? "📢 للقناة العامة: يكفي رفع البوت كمشرف فيها فقط.\n🔒 للقناة الخاصة: ارفع البوت كمشرف وأعد توجيه أي منشور منها للبوت في الخاص أولاً ليتم ربطها تلقائياً."
-            : "📢 Public Channel: Just promote the bot to admin.\n🔒 Private Channel: Promote the bot to admin and forward any post from it to the bot first.";
-        }
-        if (actionKey === "bot_open") {
-          return state.lang === "ar"
-            ? "📸 التحقق اليدوي: سيُطلب من المنفذ إرسال لقطة شاشة بعد فتح البوت، وستصلك في الخاص لمراجعتها وقبولها."
-            : "📸 Manual Verification: Executor will send a screenshot after opening the bot, sent to your DM for review.";
-        }
-      }
-      return "";
+    function switchPage(pageId, btn) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById("page-" + pageId).classList.add("active");
+      document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (pageId === "earn" || pageId === "market") syncWithBjs("list");
     }
 
 
