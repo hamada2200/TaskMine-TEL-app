@@ -301,10 +301,48 @@
       max-width: 92vw; text-align: center;
     }
     .toast.show { opacity: 1; }
+        /* تنسيقات بطاقات المهام الجديدة ورفع الصور ونافذة الربط */
+    .gm-card { background: var(--card-2); border: 1px solid rgba(240, 190, 74, 0.18); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+    .gm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .gm-reward { text-align: center; background: rgba(240, 190, 74, 0.12); border: 1px solid rgba(240, 190, 74, 0.35); border-radius: 12px; padding: 6px 10px; min-width: 64px; }
+    .gm-reward strong { display: block; font-size: 16px; color: var(--gold-bright); font-weight: 900; direction: ltr; }
+    .gm-reward span { font-size: 10px; color: var(--gold); font-weight: 800; }
+    .gm-info { flex: 1; }
+    .gm-title { font-size: 15px; font-weight: 800; color: var(--text); line-height: 1.4; }
+    .gm-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+    .gm-meta { font-size: 11px; color: var(--muted); margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .gm-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .proof-upload-box { margin-top: 10px; border: 1px dashed rgba(56, 211, 153, 0.5); background: rgba(56, 211, 153, 0.08); border-radius: 12px; padding: 10px; text-align: center; cursor: pointer; color: var(--ok); font-weight: 800; font-size: 12.5px; }
+    .proof-file-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(56, 211, 153, 0.15); border: 1px solid rgba(56, 211, 153, 0.4); color: var(--ok); padding: 4px 10px; border-radius: 999px; font-size: 11px; margin-top: 8px; }
+    .proof-warn-box { margin-top: 8px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 10px; padding: 8px 10px; font-size: 11px; color: #fca5a5; line-height: 1.45; }
+    .gm-footer-copy { display: flex; justify-content: flex-end; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+    .copy-link-btn { background: none; border: none; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 2px 6px; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
+    .modal-overlay.show { display: flex; }
+    .modal-card { background: #17130c; border: 1px solid var(--gold); border-radius: 20px; padding: 18px; width: 100%; max-width: 400px; text-align: center; }
+    .code-box { background: #0b0905; border: 1px dashed var(--gold); color: var(--gold-bright); font-size: 20px; font-weight: 900; letter-spacing: 2px; padding: 12px; border-radius: 12px; margin: 12px 0; cursor: pointer; }
+
   </style>
 </head>
 <body>
   <div class="toast" id="toast"></div>
+  <input type="file" id="hiddenProofInput" accept="image/*" style="display:none;" onchange="onProofFileSelected(event)" />
+
+  <div class="modal-overlay" id="linkModal">
+    <div class="modal-card">
+      <div style="font-weight:900;font-size:17px;color:var(--gold-bright);" id="linkModalTitle">ربط الحساب</div>
+      <div class="sub-note" id="linkModalSub" style="margin-top:6px;">أدخل معرف حسابك (@username)</div>
+      <input id="linkHandleInput" class="field" style="margin-top:12px;text-align:center;direction:ltr;" placeholder="@username" />
+      <div id="linkCodeStep" style="display:none;">
+        <div class="sub-note" id="linkCodeInstruction">أضف هذا الرمز في وصف حسابك ثم اضغط تحقق:</div>
+        <div class="code-box" id="linkGeneratedCode" onclick="copyTextRaw(this.textContent)">TM-000000</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+        <button class="btn" id="linkModalActionBtn" onclick="handleLinkModalStep()">احصل على الرمز</button>
+        <button class="btn dark" onclick="closeLinkModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
 
   <div class="app">
     <div class="header-card">
@@ -469,7 +507,7 @@
         <label class="sub-note" for="taskActionSelect" style="display:block;margin-bottom:4px;" data-ar="نوع الإجراء" data-en="Action Type">نوع الإجراء</label>
         <select id="taskActionSelect" class="select" onchange="onActionSelectChange()"></select>
 
-        <input id="newTaskAction" class="field" placeholder="أو اكتب نوع الإجراء يدوياً" />
+        <input id="newTaskDesc" class="field" placeholder="وصف المهمة أو تعليمات إضافية (اختياري - يظهر أسفل العنوان)" />
         <input id="newTaskUrl" class="field" placeholder="الهدف: رابط أو اسم المستخدم (مطلوب)" />
         <input id="newTaskReward" class="field" type="number" min="5" step="0.1" value="5" oninput="updateTotalPrice()" placeholder="المكافأة لكل منفذ (الحد الأدنى 5)" />
         <input id="newTaskSlots" class="field" type="number" min="1" value="10" oninput="updateTotalPrice()" placeholder="عدد المنفذين" />
