@@ -104,6 +104,9 @@
     .modal-overlay.show { display: flex; }
     .modal-card { background: #17130c; border: 1px solid var(--gold); border-radius: 20px; padding: 18px; width: 100%; max-width: 400px; text-align: center; }
     .code-box { background: #0b0905; border: 1px dashed var(--gold); color: var(--gold-bright); font-size: 20px; font-weight: 900; letter-spacing: 2px; padding: 12px; border-radius: 12px; margin: 12px 0; cursor: pointer; }
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: 12px; background: var(--card-2); border: 1px solid rgba(240, 190, 74, 0.12); margin-bottom: 6px; font-size: 13px; }
+    .info-row span { color: var(--muted); }
+    .info-row strong { color: var(--gold-bright); direction: ltr; }
     .streak-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .streak-meta { font-size: 12.5px; color: var(--muted); }
     .timer-text { font-size: 12px; color: var(--gold-bright); font-weight: 700; margin-top: 4px; }
@@ -234,7 +237,6 @@
       </div>
       <div id="earnAccordion"></div>
     </section>
-
     <section class="page" id="page-mine">
       <div class="card">
         <div class="mine-top">
@@ -275,6 +277,7 @@
         </div>
       </div>
     </section>
+
     <section class="page" id="page-market">
       <div class="card">
         <div class="balance-top">
@@ -338,7 +341,6 @@
 
       <div id="marketTaskList"></div>
     </section>
-
     <section class="page" id="page-account">
       <div class="card">
         <div style="font-weight:800;font-size:14px;" data-ar="رصيد الحساب" data-en="Account Balance">رصيد الحساب</div>
@@ -347,13 +349,31 @@
           <span class="balance-unit">TM Coins</span>
         </div>
       </div>
+
       <div class="card">
         <div class="section-title" data-ar="اربط الحسابات ادناه لتنفيذ المهام الخاصة بها" data-en="Link accounts below to complete their tasks">اربط الحسابات ادناه لتنفيذ المهام الخاصة بها</div>
         <div id="accountPlatforms"></div>
       </div>
+
       <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <div style="font-weight:700;font-size:13.5px;" data-ar="لغة التطبيق" data-en="App Language">لغة التطبيق</div>
         <button class="lang-btn" id="langBtnBottom" onclick="toggleLang()">EN</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" data-ar="بيانات الحساب" data-en="Account Details">بيانات الحساب</div>
+        <div class="info-row">
+          <span data-ar="الاسم:" data-en="Name:">الاسم:</span>
+          <strong id="accFullName">---</strong>
+        </div>
+        <div class="info-row">
+          <span data-ar="اسم المستخدم:" data-en="Username:">اسم المستخدم:</span>
+          <strong id="accUsername">---</strong>
+        </div>
+        <div class="info-row">
+          <span data-ar="معرف الحساب (ID):" data-en="Account ID:">معرف الحساب (ID):</span>
+          <strong id="accUserId">---</strong>
+        </div>
       </div>
     </section>
   </div>
@@ -409,10 +429,13 @@
     if (tg) { tg.ready(); tg.expand(); }
 
     const params = new URLSearchParams(location.search);
-    const uid = params.get("uid") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || OWNER_ID;
-    const isOwner = String(uid) === OWNER_ID || params.get("admin") === "1";
+    const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+    const uid = String(params.get("uid") || (tgUser && tgUser.id) || "guest_" + Math.floor(100000 + Math.random() * 900000));
+    const userFullName = tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") : (params.get("name") || "User");
+    const userUsername = (tgUser && tgUser.username) ? ("@" + tgUser.username) : (params.get("username") || "لا يوجد");
+    const isOwner = (uid === OWNER_ID);
 
-    const storageKey = "taskmine_user_v12_" + uid;
+    const storageKey = "taskmine_user_v15_" + uid;
     const defaultState = {
       lang: "ar", tm: isOwner ? 1000.0 : 0.0, telAssets: Number(params.get("tel") || 0),
       pendingTel: 0, dailyMined: 0, mineWindowStart: Date.now(), refs: Number(params.get("refs") || 0),
@@ -421,15 +444,17 @@
     };
 
     let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(storageKey) || "{}"));
+    if (isOwner && Number(state.tm || 0) === 0 && !localStorage.getItem(storageKey)) state.tm = 1000.0;
     if (!state.linkedAccounts) state.linkedAccounts = { Telegram: "@" + uid };
     state.linkedAccounts.Telegram = "@" + uid;
 
     let sharedTasks = JSON.parse(localStorage.getItem(SHARED_TASKS_KEY) || "[]");
     let openAccordions = { Telegram: true }, marketTab = "earn", selectedPlatform = "Telegram", selectedActionKey = "channel_join";
     let verifyingTaskId = null, activeProofTaskId = null, selectedProofFiles = {}, proofTimers = {};
-    let linkingPlatform = null, linkStep = 1, currentLinkCode = "";
+    let linkingPlatform = null, linkStep = 1, currentLinkCode = "", isVerifyingLink = false;
+
     function saveState() { localStorage.setItem(storageKey, JSON.stringify(state)); localStorage.setItem(SHARED_TASKS_KEY, JSON.stringify(sharedTasks)); }
-    function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(window._toastT); window._toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+    function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(window._toastT); window._toastT = setTimeout(() => t.classList.remove("show"), 2800); }
     function formatXY(n) { return Number(n || 0).toFixed(1); }
     function copyTextRaw(txt) { navigator.clipboard?.writeText(String(txt).trim()); showToast(state.lang === "ar" ? "تم النسخ" : "Copied"); }
 
@@ -473,24 +498,38 @@
       linkingPlatform = platform; linkStep = 1; currentLinkCode = "TM" + Math.floor(100000 + Math.random() * 900000);
       const isAr = state.lang === "ar";
       document.getElementById("linkModalTitle").textContent = isAr ? "اربط حسابك على " + platform : "Link " + platform;
-      document.getElementById("linkModalSub").textContent = isAr ? "أدخل معرف حسابك (@username)" : "Enter your @username";
+      document.getElementById("linkModalSub").textContent = isAr ? "أدخل معرف حسابك الصحيح (@username أو رابط القناة)" : "Enter your valid @username or channel link";
       document.getElementById("linkHandleInput").value = state.linkedAccounts[platform] || "";
       document.getElementById("linkCodeStep").style.display = "none";
+      document.getElementById("linkModalActionBtn").disabled = false;
       document.getElementById("linkModalActionBtn").textContent = isAr ? "احصل على الرمز" : "Get Code";
       document.getElementById("linkModal").classList.add("show");
     }
 
     function closeLinkModal() { document.getElementById("linkModal").classList.remove("show"); }
-    function handleLinkModalStep() {
+
+    async function handleLinkModalStep() {
+      if (isVerifyingLink) return;
       const isAr = state.lang === "ar", handle = document.getElementById("linkHandleInput").value.trim();
-      if (handle.length < 2) { showToast(isAr ? "أدخل معرف الحساب أولاً" : "Enter handle first"); return; }
+      if (!/^(@?[A-Za-z0-9_.-]{3,}|https?:\/\/\S+)$/i.test(handle)) {
+        showToast(isAr ? "❌ أدخل معرفاً أو رابطاً صحيحاً للحساب!" : "❌ Enter a valid handle or URL!"); return;
+      }
       if (linkStep === 1) {
         linkStep = 2; document.getElementById("linkGeneratedCode").textContent = currentLinkCode;
-        document.getElementById("linkCodeInstruction").textContent = isAr ? "أضف هذا الرمز مؤقتاً في وصف حسابك على " + linkingPlatform + " ثم اضغط تحقق:" : "Add this code to your bio then tap Verify:";
+        document.getElementById("linkCodeInstruction").textContent = isAr ? "أضف هذا الرمز مؤقتاً في وصف/نبذة حسابك على " + linkingPlatform + " ثم اضغط تحقق:" : "Add this code to your bio then tap Verify:";
         document.getElementById("linkCodeStep").style.display = "block"; document.getElementById("linkModalActionBtn").textContent = isAr ? "تحقّق" : "Verify";
       } else {
-        state.linkedAccounts[linkingPlatform] = handle; saveState(); syncWithBjs("link_account", { platform: linkingPlatform, handle: handle });
-        closeLinkModal(); renderAll(); showToast(isAr ? "تم ربط حساب " + linkingPlatform + " بنجاح!" : linkingPlatform + " linked!");
+        isVerifyingLink = true;
+        const btn = document.getElementById("linkModalActionBtn");
+        btn.disabled = true; btn.textContent = isAr ? "جاري الفحص..." : "Checking...";
+        const res = await syncWithBjs("verify_link_account", { platform: linkingPlatform, handle: handle, code: currentLinkCode });
+        isVerifyingLink = false; btn.disabled = false; btn.textContent = isAr ? "تحقّق" : "Verify";
+        if (res && res.ok && res.verified) {
+          state.linkedAccounts[linkingPlatform] = handle; saveState(); closeLinkModal(); renderAll();
+          showToast(isAr ? "✅ تم التحقق وربط حساب " + linkingPlatform + " بنجاح!" : "✅ " + linkingPlatform + " verified & linked!");
+        } else {
+          showToast((res && res.message) ? res.message : (isAr ? "❌ فشل التحقق: تأكد من صحة المعرف ووضع الرمز (" + currentLinkCode + ") في وصف حسابك!" : "❌ Verification failed: Code not found in bio!"));
+        }
       }
     }
 
@@ -500,6 +539,7 @@
         return '<div class="platform-row"><div><span class="platform-name">' + p + '</span></div><button class="btn sm ' + (connected ? 'connected' : '') + '" onclick="openLinkModal(\'' + p + '\')">' + btnTxt + '</button></div>';
       }).join("");
     }
+
     function updateStreakTimer() {
       const now = Date.now(), elapsed = now - (state.lastClaim || 0), btn = document.getElementById("claimStreakBtn"), txt = document.getElementById("streakTimer");
       if (state.lastClaim && elapsed >= RESET_MS && state.streak > 0) { state.streak = 0; saveState(); document.getElementById("streakDays").textContent = "0"; }
@@ -520,8 +560,8 @@
 
     function getConditionalVerifyHint(platform, actionKey) {
       if (platform === "Telegram") {
-        if (actionKey === "channel_join") return state.lang === "ar" ? "📢 للقناة العامة: يكفي رفع البوت كمشرف فيها فقط.\n🔒 للقناة الخاصة: ارفع البوت كمشرف وأعد توجيه أي منشور منها للبوت في الخاص أولاً." : "Public: Admin only. Private: Admin + forward any post to bot first.";
-        if (actionKey === "group_join") return state.lang === "ar" ? "👥 للمجموعة العامة: تعمل بالرابط مباشرة.\n🔒 للمجموعة الخاصة: أضف البوت كمشرف واكتب أي كلمة بداخلها." : "Public: Direct link. Private: Add bot as admin & send any message inside.";
+        if (actionKey === "channel_join") return state.lang === "ar" ? "📢 للقناة العامة: يكفي رفع البوت كمشرف فيها فقط.\n🔒 للقناة الخاصة: ارفع البوت كمشرف وأعد توجيه أي منشور منها للبوت في الخاص أولاً." : "Public: Admin only. Private: Admin + forward post to bot first.";
+        if (actionKey === "group_join") return state.lang === "ar" ? "👥 للمجموعة العامة: تعمل بالرابط مباشرة.\n🔒 للمجموعة الخاصة: أضف البوت كمشرف واكتب أي كلمة بداخلها." : "Public: Direct link. Private: Add bot as admin & send message inside.";
         if (actionKey === "bot_open") return state.lang === "ar" ? "📸 التحقق اليدوي: سيرفع المنفذ لقطة شاشة من الاستوديو، وتصلك في محادثة البوت للمراجعة." : "Manual review via screenshot sent to your bot DM.";
       }
       return state.lang === "ar" ? "📸 يتطلب ربط الحساب ورفع لقطة شاشة إثبات من داخل التطبيق." : "Requires linking & screenshot proof.";
@@ -536,7 +576,6 @@
     function isTaskDoneByMe(task) { return state.completedTaskIds.includes(task.id); }
     function isTaskPendingVerify(taskId) { return state.pendingVerifyIds.includes(taskId); }
     function isAutoTelegramTask(task) { return task.platform === "Telegram" && (task.actionKey === "channel_join" || task.actionKey === "group_join"); }
-
     function openTargetUrl(url) {
       if (!url) return;
       let target = String(url).trim();
@@ -551,8 +590,11 @@
     function startTask(id) {
       const t = sharedTasks.find(x => x.id === id);
       if (!t || t.status !== "active" || t.remaining <= 0) return;
-      if (t.owner === uid) { showToast(state.lang === "ar" ? "لا يمكنك تنفيذ مهمتك الخاصة" : "Cannot do own task"); return; }
-      if (!state.linkedAccounts[t.platform]) { openLinkModal(t.platform); return; }
+      if (String(t.owner) === uid) { showToast(state.lang === "ar" ? "لا يمكنك تنفيذ مهمتك الخاصة" : "Cannot do own task"); return; }
+      if (!state.linkedAccounts[t.platform]) {
+        showToast(state.lang === "ar" ? "عذراً، يجب ربط حسابك على " + t.platform + " لتنفيذ هذه المهمة" : "Please link your " + t.platform + " account first");
+        openLinkModal(t.platform); return;
+      }
       if (!state.pendingVerifyIds.includes(id)) { state.pendingVerifyIds.push(id); saveState(); renderAll(); }
       openTargetUrl(t.url);
     }
@@ -576,7 +618,14 @@
       }
     }
 
-    function triggerProofGallery(taskId) { activeProofTaskId = taskId; const inp = document.getElementById("hiddenProofInput"); inp.value = ""; inp.click(); }
+    function triggerProofGallery(taskId) {
+      if (!isTaskPendingVerify(taskId)) {
+        showToast(state.lang === "ar" ? "⚠️ اضغط على زر فتح الرابط ونفّذ المهمة أولاً قبل رفع الإثبات!" : "⚠️ Open the link and complete the task first!");
+        return;
+      }
+      activeProofTaskId = taskId; const inp = document.getElementById("hiddenProofInput"); inp.value = ""; inp.click();
+    }
+
     function onProofFileSelected(event) {
       const file = event.target.files && event.target.files[0];
       if (!file || !activeProofTaskId) return;
@@ -586,6 +635,10 @@
     }
 
     async function submitScreenshotProof(taskId) {
+      if (!isTaskPendingVerify(taskId)) {
+        showToast(state.lang === "ar" ? "⚠️ اضغط على زر فتح الرابط ونفّذ المهمة أولاً!" : "⚠️ Open the link first!");
+        return;
+      }
       const fileObj = selectedProofFiles[taskId];
       if (!fileObj) { triggerProofGallery(taskId); return; }
       if (proofTimers[taskId] && Date.now() < proofTimers[taskId]) return;
@@ -595,6 +648,7 @@
       delete selectedProofFiles[taskId]; saveState(); renderAll();
       showToast(state.lang === "ar" ? "✅ تم الإرسال للمراجعة. ستُضاف مكافأتك فور الموافقة." : "✅ Sent for review.");
     }
+
     function renderTaskCard(t, isMineTab = false) {
       const isAr = state.lang === "ar", isLinked = !!state.linkedAccounts[t.platform], isDone = isTaskDoneByMe(t);
       const isSubmitted = state.submittedProofIds.includes(t.id), isAutoTg = isAutoTelegramTask(t), shownCount = t.totalSlots - t.remaining;
@@ -614,7 +668,7 @@
 
       if (!isLinked) {
         return '<div class="gm-card"><div class="gm-head"><div class="gm-info"><div class="gm-title">' + t.title + '</div>' + (t.description ? '<div class="gm-desc">' + t.description + '</div>' : '') + '<div class="gm-meta"><span>' + t.platform + '</span> • <span>' + (isAr ? "متبقي:" : "Left:") + ' ' + t.remaining + '</span></div></div><div class="gm-reward"><strong>+' + formatXY(t.reward) + '</strong><span>TM</span></div></div>' +
-          '<button class="btn dark" style="width:100%;" onclick="openLinkModal(\'' + t.platform + '\')">' + (isAr ? "اربط حساب " + t.platform + " لفتح المهمة" : "Link " + t.platform + " to unlock") + '</button></div>';
+          '<button class="btn dark" style="width:100%;" onclick="startTask(' + t.id + ')">' + (isAr ? "اربط حساب " + t.platform + " لفتح المهمة" : "Link " + t.platform + " to unlock") + '</button></div>';
       }
 
       if (isAutoTg) {
@@ -636,14 +690,14 @@
             '<div class="proof-warn-box">' + (isAr ? "⚠️ ارفع لقطة شاشة حقيقية تُظهر تنفيذ المهمة. الإثبات المزيف يعني خصم نقاطك وحظر الحساب." : "⚠️ Upload a real screenshot proving completion.") + '</div>') +
         '<div class="gm-footer-copy"><button class="copy-link-btn" onclick="copyTextRaw(\'' + t.url + '\')">' + (isAr ? "نسخ الرابط" : "Copy Link") + '</button></div></div>';
     }
-
     function renderEarnAccordion() {
       document.getElementById("earnAccordion").innerHTML = PLATFORMS.map(p => {
-        const list = sharedTasks.filter(t => t.platform === p && t.status === "active" && t.remaining > 0 && t.owner !== uid), isOpen = !!openAccordions[p];
+        const list = sharedTasks.filter(t => t.platform === p && t.status === "active" && t.remaining > 0 && String(t.owner) !== uid), isOpen = !!openAccordions[p];
         return '<div class="acc-item ' + (isOpen ? "open" : "") + '"><div class="acc-head" onclick="openAccordions[\'' + p + '\']=!openAccordions[\'' + p + '\'];renderEarnAccordion();"><span>' + p + ' (' + list.length + ')</span><span>' + (isOpen ? "▲" : "▼") + '</span></div><div class="acc-body">' +
           (list.length ? list.map(t => renderTaskCard(t, false)).join("") : '<div class="empty-txt">' + (state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks") + '</div>') + '</div></div>';
       }).join("");
     }
+
     function syncPlatformActionsDropdown() {
       const pSel = document.getElementById("taskPlatformSelect"), aSel = document.getElementById("taskActionSelect");
       pSel.value = selectedPlatform;
@@ -695,14 +749,13 @@
       toggleCreateBox(); saveState(); renderAll(); syncWithBjs("create", { task: newTask });
       showToast(state.lang === "ar" ? "تم نشر المهمة بنجاح" : "Task published");
     }
-
-    function toggleTaskStatus(id) { const t = sharedTasks.find(x => x.id === id && x.owner === uid); if (!t) return; t.status = (t.status === "active") ? "paused" : "active"; saveState(); renderAll(); syncWithBjs("toggle", { taskId: id }); }
-    function cancelTask(id) { const t = sharedTasks.find(x => x.id === id && x.owner === uid); if (!t || (t.status !== "active" && t.status !== "paused")) return; const refund = Number((t.remaining * t.reward).toFixed(1)); state.tm = Number(((state.tm || 0) + refund).toFixed(1)); t.remaining = 0; t.status = "cancelled"; saveState(); renderAll(); syncWithBjs("cancel", { taskId: id }); showToast(state.lang === "ar" ? "تم الإلغاء واسترجاع " + refund + " TM" : "Refunded " + refund + " TM"); }
+    function toggleTaskStatus(id) { const t = sharedTasks.find(x => x.id === id && String(x.owner) === uid); if (!t) return; t.status = (t.status === "active") ? "paused" : "active"; saveState(); renderAll(); syncWithBjs("toggle", { taskId: id }); }
+    function cancelTask(id) { const t = sharedTasks.find(x => x.id === id && String(x.owner) === uid); if (!t || (t.status !== "active" && t.status !== "paused")) return; const refund = Number((t.remaining * t.reward).toFixed(1)); state.tm = Number(((state.tm || 0) + refund).toFixed(1)); t.remaining = 0; t.status = "cancelled"; saveState(); renderAll(); syncWithBjs("cancel", { taskId: id }); showToast(state.lang === "ar" ? "تم الإلغاء واسترجاع " + refund + " TM" : "Refunded " + refund + " TM"); }
 
     function renderMarket() {
       const filter = document.getElementById("marketFilter").value;
       let list = sharedTasks.filter(t => filter === "ALL" || t.platform === filter);
-      list = (marketTab === "earn") ? list.filter(t => t.status === "active" && t.remaining > 0 && t.owner !== uid) : list.filter(t => t.owner === uid);
+      list = (marketTab === "earn") ? list.filter(t => t.status === "active" && t.remaining > 0 && String(t.owner) !== uid) : list.filter(t => String(t.owner) === uid);
       document.getElementById("marketTaskList").innerHTML = list.length ? list.map(t => renderTaskCard(t, marketTab === "mine")).join("") : '<div class="card empty-txt" style="text-align:center;">' + (state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks") + '</div>';
     }
 
@@ -723,6 +776,9 @@
     function renderAll() {
       document.getElementById("uidBadge").textContent = "ID: " + uid;
       document.getElementById("vipBadge").style.display = isOwner ? "inline-block" : "none";
+      document.getElementById("accFullName").textContent = userFullName;
+      document.getElementById("accUsername").textContent = userUsername;
+      document.getElementById("accUserId").textContent = uid;
       const f = formatXY(state.tm);
       document.getElementById("homeBalance").textContent = f; document.getElementById("marketBalance").textContent = f; document.getElementById("accountBalance").textContent = f;
       document.getElementById("streakDays").textContent = state.streak; document.getElementById("refsCount").textContent = state.refs; document.getElementById("refBoost").textContent = "+" + (state.refs * 5) + "%";
