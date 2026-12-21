@@ -858,6 +858,88 @@
       if (pageId === "earn" || pageId === "market") syncWithBjs("list");
     }
 
+    function openLinkModal(platform) {
+      if (platform === "Telegram") {
+        showToast(state.lang === "ar" ? "حساب تليجرام مرتبط تلقائياً" : "Telegram linked automatically");
+        return;
+      }
+      linkingPlatform = platform;
+      linkStep = 1;
+      currentLinkCode = "TM" + Math.floor(100000 + Math.random() * 900000);
+      const isAr = state.lang === "ar";
+      document.getElementById("linkModalTitle").textContent = isAr ? "اربط حسابك على " + platform : "Link " + platform;
+      document.getElementById("linkModalSub").textContent = isAr ? "أدخل معرف حسابك (@username)" : "Enter your @username";
+      document.getElementById("linkHandleInput").value = state.linkedAccounts[platform] || "";
+      document.getElementById("linkCodeStep").style.display = "none";
+      document.getElementById("linkModalActionBtn").textContent = isAr ? "احصل على الرمز" : "Get Code";
+      document.getElementById("linkModal").classList.add("show");
+    }
+
+    function closeLinkModal() { document.getElementById("linkModal").classList.remove("show"); }
+
+    function handleLinkModalStep() {
+      const isAr = state.lang === "ar";
+      const handle = document.getElementById("linkHandleInput").value.trim();
+      if (handle.length < 2) { showToast(isAr ? "أدخل معرف الحساب أولاً" : "Enter handle first"); return; }
+      if (linkStep === 1) {
+        linkStep = 2;
+        document.getElementById("linkGeneratedCode").textContent = currentLinkCode;
+        document.getElementById("linkCodeInstruction").textContent = isAr
+          ? "أضف هذا الرمز مؤقتاً في وصف حسابك على " + linkingPlatform + " ثم اضغط تحقق:"
+          : "Add this code to your " + linkingPlatform + " bio then tap Verify:";
+        document.getElementById("linkCodeStep").style.display = "block";
+        document.getElementById("linkModalActionBtn").textContent = isAr ? "تحقّق" : "Verify";
+      } else {
+        state.linkedAccounts[linkingPlatform] = handle;
+        saveState();
+        syncWithBjs("link_account", { platform: linkingPlatform, handle: handle });
+        closeLinkModal();
+        renderAll();
+        showToast(isAr ? "تم ربط حساب " + linkingPlatform + " بنجاح!" : linkingPlatform + " linked!");
+      }
+    }
+
+    function renderPlatforms(containerId) {
+      document.getElementById(containerId).innerHTML = PLATFORMS.map(p => {
+        const connected = !!state.linkedAccounts[p];
+        const btnTxt = connected ? (state.lang === "ar" ? "متصل ✓" : "Connected ✓") : (state.lang === "ar" ? "ربط" : "Link");
+        return '<div class="platform-row"><div><span class="platform-name">' + p + '</span></div>' +
+               '<button class="btn sm ' + (connected ? 'connected' : '') + '" onclick="openLinkModal(\'' + p + '\')">' + btnTxt + '</button></div>';
+      }).join("");
+    }
+
+    function updateStreakTimer() {
+      const now = Date.now(), elapsed = now - (state.lastClaim || 0);
+      const btn = document.getElementById("claimStreakBtn"), txt = document.getElementById("streakTimer");
+      if (state.lastClaim && elapsed >= RESET_MS && state.streak > 0) { state.streak = 0; saveState(); document.getElementById("streakDays").textContent = "0"; }
+      if (!state.lastClaim || elapsed >= DAY_MS) { btn.disabled = false; txt.textContent = state.lang === "ar" ? "متاح للتسجيل الآن" : "Available now"; return; }
+      btn.disabled = true;
+      const rem = DAY_MS - elapsed;
+      txt.textContent = String(Math.floor(rem / 3600000)).padStart(2, "0") + ":" + String(Math.floor((rem % 3600000) / 60000)).padStart(2, "0") + ":" + String(Math.floor((rem % 60000) / 1000)).padStart(2, "0");
+    }
+
+    function claimStreak() {
+      const now = Date.now(), elapsed = now - (state.lastClaim || 0);
+      if (state.lastClaim && elapsed < DAY_MS) return;
+      state.streak = (state.lastClaim && elapsed < RESET_MS) ? (state.streak + 1) : 1;
+      state.lastClaim = now;
+      state.tm = Number(((state.tm || 0) + DAILY_STREAK_REWARD).toFixed(1));
+      saveState(); renderAll();
+      showToast(state.lang === "ar" ? "تم إضافة +5.0 عملات TM" : "+5.0 TM added");
+    }
+
+    function checkDailyMineWindow() {
+      if (!state.mineWindowStart || Date.now() - state.mineWindowStart >= DAY_MS) { state.mineWindowStart = Date.now(); state.dailyMined = 0; }
+    }
+
+    function getConditionalVerifyHint(platform, actionKey) {
+      if (platform === "Telegram") {
+        if (actionKey === "channel_join") return state.lang === "ar" ? "📢 للقناة العامة: يكفي رفع البوت كمشرف فيها فقط.\n🔒 للقناة الخاصة: ارفع البوت كمشرف وأعد توجيه أي منشور منها للبوت في الخاص أولاً." : "Public: Admin only. Private: Admin + forward any post to bot first.";
+        if (actionKey === "group_join") return state.lang === "ar" ? "👥 للمجموعة العامة: تعمل بالرابط مباشرة.\n🔒 للمجموعة الخاصة: أضف البوت كمشرف واكتب أي كلمة بداخلها." : "Public: Direct link. Private: Add bot as admin & send any message inside.";
+        if (actionKey === "bot_open") return state.lang === "ar" ? "📸 التحقق اليدوي: سيرفع المنفذ لقطة شاشة من الاستوديو، وتصلك في محادثة البوت للمراجعة." : "Manual review via screenshot sent to your bot DM.";
+      }
+      return state.lang === "ar" ? "📸 يتطلب ربط الحساب ورفع لقطة شاشة إثبات من داخل التطبيق." : "Requires linking & screenshot proof.";
+    }
 
 
     function collectTel() {
@@ -1232,101 +1314,248 @@
 
     function topUpMarket() {
       showToast(state.lang === "ar" ? "الشحن غير متاح بعد" : "Top-up is not available yet");
+    function isAutoTelegramTask(task) {
+      return task.platform === "Telegram" && (task.actionKey === "channel_join" || task.actionKey === "group_join");
     }
 
-    function copyInvite(inputId) {
-      const val = document.getElementById(inputId).value;
-      navigator.clipboard?.writeText(val);
-      showToast(state.lang === "ar" ? "تم نسخ الرابط" : "Link copied");
+    function startTask(id) {
+      const t = sharedTasks.find(x => x.id === id);
+      if (!t || t.status !== "active" || t.remaining <= 0) return;
+      if (t.owner === uid) {
+        showToast(state.lang === "ar" ? "لا يمكنك تنفيذ مهمتك الخاصة" : "You cannot complete your own task");
+        return;
+      }
+      if (!state.linkedAccounts[t.platform]) {
+        openLinkModal(t.platform);
+        return;
+      }
+      if (!state.pendingVerifyIds.includes(id)) {
+        state.pendingVerifyIds.push(id);
+        saveState();
+        renderAll();
+      }
+      openTargetUrl(t.url);
     }
 
-    function shareInvite(inputId) {
-      const url = document.getElementById(inputId).value;
-      const text = state.lang === "ar"
-        ? "انضم إلى TaskMine TEL واكسب 5.0 عملات + نسبة تعدين:"
-        : "Join TaskMine TEL & earn 5.0 coins + boost:";
-      if (tg && typeof tg.openTelegramLink === "function") {
-        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+    async function verifyTask(id) {
+      const t = sharedTasks.find(x => x.id === id);
+      if (!t || t.status !== "active" || t.remaining <= 0 || isTaskDoneByMe(t)) return;
+      if (!isTaskPendingVerify(id)) {
+        showToast(state.lang === "ar" ? "اضغط انضم أولاً لإتمام المهمة" : "Tap Join first");
         return;
       }
-      if (navigator.share) {
-        navigator.share({ title: "TaskMine TEL", text, url }).catch(() => {});
-        return;
+      verifyingTaskId = id;
+      renderAll();
+      const res = await syncWithBjs("verify", { taskId: id });
+      verifyingTaskId = null;
+
+      if (res && res.ok && res.verified) {
+        if (!state.completedTaskIds.includes(id)) state.completedTaskIds.push(id);
+        state.pendingVerifyIds = state.pendingVerifyIds.filter(x => x !== id);
+        state.tm = Number(((state.tm || 0) + Number(t.reward || 0)).toFixed(1));
+        saveState();
+        renderAll();
+        showToast(state.lang === "ar" ? "✅ تم التحقق! حصلت على +" + formatXY(t.reward) + " TM" : "✅ Verified! +" + formatXY(t.reward) + " TM");
+      } else {
+        renderAll();
+        showToast(t.actionKey === "channel_join"
+          ? (state.lang === "ar" ? "❌ عذراً، لم تشترك في القناة بعد!" : "❌ Not joined channel yet!")
+          : (state.lang === "ar" ? "❌ عذراً، لم تنضم إلى المجموعة بعد!" : "❌ Not joined group yet!"));
       }
-      copyInvite(inputId);
     }
+
+    function triggerProofGallery(taskId) {
+      activeProofTaskId = taskId;
+      const inp = document.getElementById("hiddenProofInput");
+      inp.value = "";
+      inp.click();
+    }
+
+    function onProofFileSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !activeProofTaskId) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        selectedProofFiles[activeProofTaskId] = { name: file.name || "screenshot.jpg", base64: e.target.result };
+        renderAll();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function submitScreenshotProof(taskId) {
+      const fileObj = selectedProofFiles[taskId];
+      if (!fileObj) { triggerProofGallery(taskId); return; }
+      if (proofTimers[taskId] && Date.now() < proofTimers[taskId]) return;
+      proofTimers[taskId] = Date.now() + 8000;
+      renderAll();
+      await syncWithBjs("submit_proof", { taskId: taskId, imageBase64: fileObj.base64 });
+      if (!state.submittedProofIds.includes(taskId)) state.submittedProofIds.push(taskId);
+      delete selectedProofFiles[taskId];
+      saveState();
+      renderAll();
+      showToast(state.lang === "ar" ? "✅ تم الإرسال للمراجعة. ستُضاف مكافأتك فور الموافقة." : "✅ Sent for review.");
+    }
+
+    function renderTaskCard(t, isMineTab = false) {
+      const isAr = state.lang === "ar";
+      const isLinked = !!state.linkedAccounts[t.platform];
+      const isDone = isTaskDoneByMe(t);
+      const isSubmitted = state.submittedProofIds.includes(t.id);
+      const isAutoTg = isAutoTelegramTask(t);
+      const shownCount = t.totalSlots - t.remaining;
+
+      let statusLabel = t.status === "active" ? (isAr ? "نشطة" : "Active")
+        : t.status === "paused" ? (isAr ? "متوقفة" : "Paused")
+        : t.status === "cancelled" ? (isAr ? "ملغاة" : "Cancelled")
+        : (isAr ? "مكتملة" : "Completed");
+
+      if (isMineTab) {
+        return '<div class="gm-card"><div class="gm-head"><div class="gm-info"><div class="gm-title">' + t.title + '</div>' +
+          (t.description ? '<div class="gm-desc">' + t.description + '</div>' : '') +
+          '<div class="gm-meta"><span>' + t.platform + '</span> • <span>' + shownCount + '/' + t.totalSlots + '</span> <span class="status-pill ' + t.status + '">' + statusLabel + '</span></div></div>' +
+          '<div class="gm-reward"><strong>+' + formatXY(t.reward) + '</strong><span>TM</span></div></div>' +
+          ((t.status === "active" || t.status === "paused") ? '<div class="gm-btn-row"><button class="btn ghost" onclick="toggleTaskStatus(' + t.id + ')">' + (t.status === "active" ? (isAr ? "إيقاف" : "Pause") : (isAr ? "تشغيل" : "Resume")) + '</button><button class="btn dark" onclick="cancelTask(' + t.id + ')">' + (isAr ? "إلغاء" : "Cancel") + '</button></div>' : '') +
+          '</div>';
+      }
+
+      if (isDone) {
+        return '<div class="gm-card"><div class="gm-head"><div class="gm-info"><div class="gm-title">' + t.title + '</div></div><div class="gm-reward"><strong>+' + formatXY(t.reward) + '</strong><span>TM</span></div></div><button class="btn connected" style="width:100%;" disabled>' + (isAr ? "✓ تم الإتمام" : "✓ Completed") + '</button></div>';
+      }
+
+      if (!isLinked) {
+        return '<div class="gm-card"><div class="gm-head"><div class="gm-info"><div class="gm-title">' + t.title + '</div>' + (t.description ? '<div class="gm-desc">' + t.description + '</div>' : '') + '<div class="gm-meta"><span>' + t.platform + '</span> • <span>' + (isAr ? "متبقي:" : "Left:") + ' ' + t.remaining + '</span></div></div><div class="gm-reward"><strong>+' + formatXY(t.reward) + '</strong><span>TM</span></div></div>' +
+          '<button class="btn dark" style="width:100%;" onclick="openLinkModal(\'' + t.platform + '\')">' + (isAr ? "اربط حساب " + t.platform + " لفتح المهمة" : "Link " + t.platform + " to unlock") + '</button></div>';
+      }
+
+      if (isAutoTg) {
+        const isVerifying = verifyingTaskId === t.id;
+        return '<div class="gm-card"><div class="gm-head"><div class="gm-info"><div class="gm-title">' + t.title + '</div>' + (t.description ? '<div class="gm-desc">' + t.description + '</div>' : '') + '<div class="gm-meta"><span>Telegram</span> • <span>' + (isAr ? "متبقي:" : "Left:") + ' ' + t.remaining + '</span></div></div><div class="gm-reward"><strong>+' + formatXY(t.reward) + '</strong><span>TM</span></div></div>' +
+          '<div class="gm-btn-row"><button class="btn dark" onclick="startTask(' + t.id + ')">' + (isAr ? "انضم ↗" : "Join ↗") + '</button>' +
+          '<button class="btn" onclick="verifyTask(' + t.id + ')" ' + (isVerifying ? "disabled" : "") + '>' + (isVerifying ? (isAr ? "جاري التحقق..." : "Verifying...") : (isAr ? "تحقّق من المهمة" : "Verify Task")) + '</button></div>' +
+          '<div class="gm-footer-copy"><button class="copy-link-btn" onclick="copyTextRaw(\'' + t.url + '\')">' + (isAr ? "نسخ الرابط" : "Copy Link") + '</button></div></div>';
+      }
+
+      const pickedFile = selectedProofFiles[t.id];
+      const timerEnd = proofTimers[t.id] || 0;
+      const remSec = Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000));
+
+      return '<div class="gm-card"><div class="gm-head"><div class="gm-info"><div class="gm-title">' + t.title + '</div>' + (t.description ? '<div class="gm-desc">' + t.description + '</div>' : '') + '<div class="gm-meta"><span>' + t.platform + '</span> • <span>' + (isAr ? "متبقي:" : "Left:") + ' ' + t.remaining + '</span></div></div><div class="gm-reward"><strong>+' + formatXY(t.reward) + '</strong><span>TM</span></div></div>' +
+        (isSubmitted
+          ? '<button class="btn verify" style="width:100%;" disabled>' + (isAr ? "⏳ قيد المراجعة من صاحب المهمة..." : "⏳ Under review...") + '</button>'
+          : '<div class="gm-btn-row"><button class="btn dark" onclick="startTask(' + t.id + ')">' + (isAr ? "ابدأ الرابط ↖" : "Open Link ↖") + '</button>' +
+            '<button class="btn" onclick="submitScreenshotProof(' + t.id + ')" ' + (remSec > 0 ? "disabled" : "") + '>' + (remSec > 0 ? "⏳ " + remSec + "s" : (isAr ? "أرسل" : "Submit")) + '</button></div>' +
+            '<div class="proof-upload-box" onclick="triggerProofGallery(' + t.id + ')">' + (pickedFile ? (isAr ? "📎 تم اختيار 1 • تغيير الصورة" : "📎 1 Selected • Change") : (isAr ? "📸 ارفع لقطة شاشة كإثبات من الاستوديو" : "📸 Upload screenshot proof")) + '</div>' +
+            (pickedFile ? '<div style="text-align:center;"><span class="proof-file-pill">🖼️ ' + pickedFile.name + '</span></div>' : '') +
+            '<div class="proof-warn-box">' + (isAr ? "⚠️ ارفع لقطة شاشة حقيقية تُظهر تنفيذ المهمة. الإثبات المزيف يعني خصم نقاطك وحظر الحساب." : "⚠️ Upload a real screenshot proving completion.") + '</div>') +
+        '<div class="gm-footer-copy"><button class="copy-link-btn" onclick="copyTextRaw(\'' + t.url + '\')">' + (isAr ? "نسخ الرابط" : "Copy Link") + '</button></div></div>';
+    }
+    function renderEarnAccordion() {
+      document.getElementById("earnAccordion").innerHTML = PLATFORMS.map(p => {
+        const list = sharedTasks.filter(t => t.platform === p && t.status === "active" && t.remaining > 0 && t.owner !== uid);
+        const isOpen = !!openAccordions[p];
+        return '<div class="acc-item ' + (isOpen ? "open" : "") + '"><div class="acc-head" onclick="openAccordions[\'' + p + '\']=!openAccordions[\'' + p + '\'];renderEarnAccordion();"><span>' + p + ' (' + list.length + ')</span><span>' + (isOpen ? "▲" : "▼") + '</span></div><div class="acc-body">' +
+          (list.length ? list.map(t => renderTaskCard(t, false)).join("") : '<div class="empty-txt">' + (state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks") + '</div>') + '</div></div>';
+      }).join("");
+    }
+
+    function syncPlatformActionsDropdown() {
+      const pSel = document.getElementById("taskPlatformSelect"), aSel = document.getElementById("taskActionSelect");
+      pSel.value = selectedPlatform;
+      const actions = PLATFORM_ACTIONS[selectedPlatform] || [];
+      if (!actions.some(a => a.key === selectedActionKey)) selectedActionKey = actions[0] ? actions[0].key : "";
+      aSel.innerHTML = actions.map(a => '<option value="' + a.key + '">' + (state.lang === "ar" ? a.ar : a.en) + '</option>').join("");
+      aSel.value = selectedActionKey;
+      const hint = getConditionalVerifyHint(selectedPlatform, selectedActionKey), hintEl = document.getElementById("createVerifyHint");
+      if (hint) { hintEl.textContent = hint; hintEl.style.display = "block"; } else { hintEl.textContent = ""; hintEl.style.display = "none"; }
+    }
+
+    function onPlatformSelectChange() { selectedPlatform = document.getElementById("taskPlatformSelect").value; const actions = PLATFORM_ACTIONS[selectedPlatform] || []; selectedActionKey = actions[0] ? actions[0].key : ""; syncPlatformActionsDropdown(); }
+    function onActionSelectChange() { selectedActionKey = document.getElementById("taskActionSelect").value; syncPlatformActionsDropdown(); }
+    function toggleCreateBox() { const box = document.getElementById("createTaskBox"); box.style.display = box.style.display === "none" ? "block" : "none"; syncPlatformActionsDropdown(); updateTotalPrice(); }
+    function updateTotalPrice() { const r = Number(document.getElementById("newTaskReward").value) || 0, s = Math.floor(Number(document.getElementById("newTaskSlots").value) || 0); document.getElementById("totalPriceVal").textContent = (r * s).toFixed(1); }
+    function setMarketTab(tab) { marketTab = tab; document.getElementById("mTabEarn").className = tab === "earn" ? "btn" : "btn dark"; document.getElementById("mTabMine").className = tab === "mine" ? "btn" : "btn dark"; renderMarket(); }
+    function isValidTarget(val) { const clean = String(val || "").trim(); return clean.length >= 2 && (/^https?:\/\/\S+/i.test(clean) || /^@?[A-Za-z0-9_.-]{2,}$/.test(clean) || /^t\.me\/\S+/i.test(clean)); }
+
+    function validateTelegramTargetType(actionKey, url) {
+      const u = String(url || "").trim().toLowerCase();
+      const isBotLink = /bot(\/|\?|$)/i.test(u) || /start(app)?=/i.test(u);
+      if (actionKey === "bot_open" && !isBotLink) return state.lang === "ar" ? "❌ خطأ: هذا القسم مخصص للبوتات فقط! يجب أن ينتهي معرف البوت بـ bot." : "❌ Error: Bots only!";
+      if ((actionKey === "channel_join" || actionKey === "group_join") && isBotLink) return state.lang === "ar" ? "❌ خطأ: لا يمكنك وضع رابط بوت في قسم القنوات أو المجموعات!" : "❌ Error: No bot links here!";
+      return "";
+    }
+    function createTask() {
+      const actionObj = (PLATFORM_ACTIONS[selectedPlatform] || []).find(a => a.key === selectedActionKey);
+      const fixedTitle = actionObj ? (state.lang === "ar" ? actionObj.ar : actionObj.en) : "";
+      const description = document.getElementById("newTaskDesc").value.trim();
+      const url = document.getElementById("newTaskUrl").value.trim();
+      const reward = Number(document.getElementById("newTaskReward").value) || 0;
+      const slots = Math.floor(Number(document.getElementById("newTaskSlots").value) || 0);
+      if (!fixedTitle) { showToast(state.lang === "ar" ? "اختر نوع الإجراء" : "Select action"); return; }
+      if (!isValidTarget(url)) { showToast(state.lang === "ar" ? "أدخل رابطاً صحيحاً" : "Enter valid link"); return; }
+      if (selectedPlatform === "Telegram") { const typeErr = validateTelegramTargetType(selectedActionKey, url); if (typeErr) { showToast(typeErr); return; } }
+      if (reward < MIN_TASK_REWARD) { showToast(state.lang === "ar" ? "الحد الأدنى 5 عملات لكل منفذ" : "Min 5 coins"); return; }
+      if (slots < 1) { showToast(state.lang === "ar" ? "أدخل عدد منفذين صحيحاً" : "Invalid slots"); return; }
+
+      const normUrl = (u) => { let s = String(u || "").trim().toLowerCase(); return (s.includes("+") || s.includes("joinchat")) ? s.replace(/https?:\/\//g, "").replace(/\/+$/, "") : s.replace(/https?:\/\/t\.me\//g, "").replace(/t\.me\//g, "").replace(/\//g, "").replace(/@/g, "").trim(); };
+      const targetClean = normUrl(url);
+      if (sharedTasks.some(t => (t.status === "active" || t.status === "paused") && Number(t.remaining || 0) > 0 && normUrl(t.url) === targetClean)) {
+        showToast(state.lang === "ar" ? "عذراً، لديك مهمة نشطة فعلاً لهذا الرابط! انتظر حتى تنتهي أو غيّر الرابط." : "Active task already exists for this link!"); return;
+      }
+      const total = Number((reward * slots).toFixed(1));
+      if (Number(state.tm || 0) < total) { showToast(state.lang === "ar" ? "رصيد TM غير كافٍ" : "Insufficient TM"); return; }
+
+      const newTask = { id: Date.now(), platform: selectedPlatform, actionKey: selectedActionKey, title: fixedTitle, description: description, url, reward: Number(reward.toFixed(1)), totalSlots: slots, remaining: slots, status: "active", owner: uid };
+      state.tm = Number(((state.tm || 0) - total).toFixed(1));
+      sharedTasks.unshift(newTask);
+      document.getElementById("newTaskDesc").value = ""; document.getElementById("newTaskUrl").value = "";
+      toggleCreateBox(); saveState(); renderAll(); syncWithBjs("create", { task: newTask });
+      showToast(state.lang === "ar" ? "تم نشر المهمة بنجاح" : "Task published");
+    }
+
+    function toggleTaskStatus(id) { const t = sharedTasks.find(x => x.id === id && x.owner === uid); if (!t) return; t.status = (t.status === "active") ? "paused" : "active"; saveState(); renderAll(); syncWithBjs("toggle", { taskId: id }); }
+    function cancelTask(id) { const t = sharedTasks.find(x => x.id === id && x.owner === uid); if (!t || (t.status !== "active" && t.status !== "paused")) return; const refund = Number((t.remaining * t.reward).toFixed(1)); state.tm = Number(((state.tm || 0) + refund).toFixed(1)); t.remaining = 0; t.status = "cancelled"; saveState(); renderAll(); syncWithBjs("cancel", { taskId: id }); showToast(state.lang === "ar" ? "تم الإلغاء واسترجاع " + refund + " TM" : "Refunded " + refund + " TM"); }
+
+    function renderMarket() {
+      const filter = document.getElementById("marketFilter").value;
+      let list = sharedTasks.filter(t => filter === "ALL" || t.platform === filter);
+      list = (marketTab === "earn") ? list.filter(t => t.status === "active" && t.remaining > 0 && t.owner !== uid) : list.filter(t => t.owner === uid);
+      document.getElementById("marketTaskList").innerHTML = list.length ? list.map(t => renderTaskCard(t, marketTab === "mine")).join("") : '<div class="card empty-txt" style="text-align:center;">' + (state.lang === "ar" ? "لا توجد مهام نشطة" : "No active tasks") + '</div>';
+    }
+
+    function topUpMarket() { showToast(state.lang === "ar" ? "الشحن غير متاح بعد" : "Top-up not available yet"); }
+    function copyInvite(inputId) { navigator.clipboard?.writeText(document.getElementById(inputId).value); showToast(state.lang === "ar" ? "تم نسخ الرابط" : "Link copied"); }
+    function shareInvite(inputId) { const url = document.getElementById(inputId).value, text = state.lang === "ar" ? "انضم إلى TaskMine TEL واكسب 5.0 عملات:" : "Join TaskMine TEL:"; if (tg && typeof tg.openTelegramLink === "function") { tg.openTelegramLink("https://t.me" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return; } copyInvite(inputId); }
 
     function renderMineUI() {
       checkDailyMineWindow();
       const isFull = state.dailyMined >= DAILY_MINE_CAP;
-      const statusEl = document.getElementById("mineStatusLabel");
-      const capEl = document.getElementById("mineCapBadge");
-      const ringEl = document.getElementById("coinRing");
-
-      statusEl.textContent = isFull
-        ? (state.lang === "ar" ? "ممتلئ — جاهز للتجميع" : "Full — Ready to Claim")
-        : (state.lang === "ar" ? "نشط" : "Active");
-      capEl.textContent = `اليوم: ${formatXY(state.dailyMined)} / 5.0`;
-      capEl.className = isFull ? "badge full" : "badge";
-      ringEl.className = isFull ? "coin-ring full" : "coin-ring";
-
+      document.getElementById("mineStatusLabel").textContent = isFull ? (state.lang === "ar" ? "ممتلئ — جاهز للتجميع" : "Full — Ready") : (state.lang === "ar" ? "نشط" : "Active");
+      const capEl = document.getElementById("mineCapBadge"); capEl.textContent = "اليوم: " + formatXY(state.dailyMined) + " / 5.0"; capEl.className = isFull ? "badge full" : "badge";
+      document.getElementById("coinRing").className = isFull ? "coin-ring full" : "coin-ring";
       document.getElementById("telCounter").textContent = Number(state.telAssets || 0).toFixed(4);
       document.getElementById("pendingTelText").textContent = Number(state.pendingTel || 0).toFixed(4);
     }
 
     function renderAll() {
-      document.getElementById("uidBadge").textContent = `ID: ${uid}`;
+      document.getElementById("uidBadge").textContent = "ID: " + uid;
       document.getElementById("vipBadge").style.display = isOwner ? "inline-block" : "none";
-
       const f = formatXY(state.tm);
-      document.getElementById("homeBalance").textContent = f;
-      document.getElementById("marketBalance").textContent = f;
-      document.getElementById("accountBalance").textContent = f;
-
-      document.getElementById("streakDays").textContent = state.streak;
-      document.getElementById("refsCount").textContent = state.refs;
-      const boost = state.refs * 5;
-      document.getElementById("refBoost").textContent = `+${boost}%`;
-
-      const refUrl = `https://t.me/TaskMineTEL_bot?start=ref_${uid}`;
-      document.getElementById("inviteLinkHome").value = refUrl;
-      document.getElementById("inviteLinkEarn").value = refUrl;
-
-      renderPlatforms("homePlatforms");
-      renderPlatforms("accountPlatforms");
-      renderEarnAccordion();
-      syncPlatformActionsDropdown();
-      renderMarket();
-      renderMineUI();
-      updateStreakTimer();
-      applyLangUI();
+      document.getElementById("homeBalance").textContent = f; document.getElementById("marketBalance").textContent = f; document.getElementById("accountBalance").textContent = f;
+      document.getElementById("streakDays").textContent = state.streak; document.getElementById("refsCount").textContent = state.refs; document.getElementById("refBoost").textContent = "+" + (state.refs * 5) + "%";
+      const refUrl = "https://t.me_" + uid;
+      document.getElementById("inviteLinkHome").value = refUrl; document.getElementById("inviteLinkEarn").value = refUrl;
+      renderPlatforms("homePlatforms"); renderPlatforms("accountPlatforms"); renderEarnAccordion(); syncPlatformActionsDropdown(); renderMarket(); renderMineUI(); updateStreakTimer(); applyLangUI();
     }
 
-    window.addEventListener("storage", (e) => {
-      if (e.key === SHARED_TASKS_KEY) {
-        sharedTasks = JSON.parse(e.newValue || "[]");
-        renderEarnAccordion();
-        renderMarket();
-      }
-    });
-
-    renderAll();
-    syncWithBjs("list");
+    window.addEventListener("storage", (e) => { if (e.key === SHARED_TASKS_KEY) { sharedTasks = JSON.parse(e.newValue || "[]"); renderEarnAccordion(); renderMarket(); } });
+    renderAll(); syncWithBjs("list");
     setInterval(() => {
       checkDailyMineWindow();
-      const rate = 0.0005 * (1 + (state.refs * 5) / 100);
-      const remainingCap = Math.max(0, DAILY_MINE_CAP - state.dailyMined);
-      if (remainingCap > 0) {
-        const gain = Math.min(rate, remainingCap);
-        state.dailyMined = Number((state.dailyMined + gain).toFixed(6));
-        state.pendingTel = Number((state.pendingTel + gain).toFixed(6));
-      }
-      document.getElementById("mineRateText").textContent =
-        state.lang === "ar"
-          ? `معدل الكسب: +${rate.toFixed(4)} / ث (سقف 24 ساعة: 5.0)`
-          : `Rate: +${rate.toFixed(4)} / s (24h cap: 5.0)`;
-      renderMineUI();
-      updateStreakTimer();
+      const rate = 0.0005 * (1 + (state.refs * 5) / 100), remainingCap = Math.max(0, DAILY_MINE_CAP - state.dailyMined);
+      if (remainingCap > 0) { const gain = Math.min(rate, remainingCap); state.dailyMined = Number((state.dailyMined + gain).toFixed(6)); state.pendingTel = Number((state.pendingTel + gain).toFixed(6)); }
+      document.getElementById("mineRateText").textContent = state.lang === "ar" ? "معدل الكسب: +" + rate.toFixed(4) + " / ث (سقف 24 ساعة: 5.0)" : "Rate: +" + rate.toFixed(4) + " / s";
+      renderMineUI(); updateStreakTimer();
+      if (Object.values(proofTimers).some(end => end > Date.now())) { renderEarnAccordion(); renderMarket(); }
     }, 1000);
   </script>
 </body>
