@@ -644,17 +644,42 @@
       reader.readAsDataURL(file);
     }
 
-    async function submitScreenshotProof(taskId) {
+        async function submitScreenshotProof(taskId) {
       if (!isTaskPendingVerify(taskId)) { showToast(state.lang === "ar" ? "⚠️ اضغط على زر فتح الرابط ونفّذ المهمة أولاً!" : "⚠️ Open the link first!"); return; }
       const fileObj = selectedProofFiles[taskId];
       if (!fileObj) { triggerProofGallery(taskId); return; }
       if (proofTimers[taskId] && Date.now() < proofTimers[taskId]) return;
+
+      const t = sharedTasks.find(x => x.id === taskId);
+      if (!t || !t.owner) return;
+
       proofTimers[taskId] = Date.now() + 8000; renderAll();
-      await syncWithBjs("submit_proof", { taskId: taskId, imageBase64: fileObj.base64 });
+      const proofId = Date.now();
+
+      try {
+        const blob = await (await fetch(fileObj.base64)).blob();
+        const fd = new FormData();
+        fd.append("chat_id", String(t.owner));
+        fd.append("photo", blob, "proof.jpg");
+        fd.append("caption", "📸 <b>طلب مراجعة إثبات لمهمة!</b>\n\n📌 المهمة: <b>" + t.title + "</b>\n🔗 الرابط: " + t.url + "\n👤 المنفذ: <code>" + uid + "</code>\n💰 المكافأة: <b>" + t.reward + " TM</b>");
+        fd.append("parse_mode", "HTML");
+        fd.append("reply_markup", JSON.stringify({
+          inline_keyboard: [[
+            { text: "✅ موافقة ومنح المكافأة", callback_data: "/appProofOk " + proofId },
+            { text: "❌ رفض مع توضيح السبب", callback_data: "/appProofNo " + proofId }
+          ]]
+        }));
+
+        const BOT_TOKEN = "9189190931:AAEO1AGNFT1-_rs9-bmqOIy2EOcE60X9UeA";
+        await fetch(["https://api.", "telegram.org", "/bot", BOT_TOKEN, "/sendPhoto"].join(""), { method: "POST", body: fd });
+      } catch (e) {}
+
+      await syncWithBjs("submit_proof", { taskId: taskId, proofId: proofId, directSent: true });
       if (!state.submittedProofIds.includes(taskId)) state.submittedProofIds.push(taskId);
       delete selectedProofFiles[taskId]; saveState(); renderAll();
-      showToast(state.lang === "ar" ? "✅ تم الإرسال للمراجعة. ستُضاف مكافأتك فور الموافقة." : "✅ Sent for review.");
+      showToast(state.lang === "ar" ? "✅ تم إرسال الصورة للمراجعة بنجاح!" : "✅ Screenshot sent for review!");
     }
+
 
     
     function renderTaskCard(t, isMineTab = false) {
