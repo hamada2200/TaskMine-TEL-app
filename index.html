@@ -753,7 +753,7 @@
       const f = formatXY(state.tm);
       document.getElementById("homeBalance").textContent = f; document.getElementById("marketBalance").textContent = f; document.getElementById("accountBalance").textContent = f;
       document.getElementById("streakDays").textContent = state.streak; document.getElementById("refsCount").textContent = state.refs; document.getElementById("refBoost").textContent = "+" + (state.refs * 3) + "%";
-      const refUrl = ["https://t.me", BOT_USERNAME, "?start=ref_", uid].join("");
+      const refUrl = ["https://t.me", "/", BOT_USERNAME, "?start=ref_", uid].join("");
       document.getElementById("inviteLinkHome").value = refUrl; document.getElementById("inviteLinkEarn").value = refUrl;
       renderPlatforms("homePlatforms"); renderPlatforms("accountPlatforms"); renderEarnAccordion(); syncPlatformActionsDropdown(); renderMarket(); renderMineUI(); updateStreakTimer(); applyLangUI();
     }
