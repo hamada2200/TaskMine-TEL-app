@@ -616,12 +616,31 @@
       if (!isTaskPendingVerify(taskId)) { showToast(state.lang === "ar" ? "⚠️ اضغط على زر فتح الرابط ونفّذ المهمة أولاً قبل رفع الإثبات!" : "⚠️ Open the link first!"); return; }
       activeProofTaskId = taskId; const inp = document.getElementById("hiddenProofInput"); inp.value = ""; inp.click();
     }
+    function compressProofImage(dataUrl, callback) {
+      const img = new Image();
+      img.onload = function() {
+        const maxW = 720;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        callback(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = dataUrl;
+    }
 
     function onProofFileSelected(event) {
       const file = event.target.files && event.target.files[0];
       if (!file || !activeProofTaskId) return;
       const reader = new FileReader();
-      reader.onload = function(e) { selectedProofFiles[activeProofTaskId] = { name: file.name || "screenshot.jpg", base64: e.target.result }; renderAll(); };
+      reader.onload = function(e) {
+        compressProofImage(e.target.result, function(compressedBase64) {
+          selectedProofFiles[activeProofTaskId] = { name: file.name || "screenshot.jpg", base64: compressedBase64 };
+          renderAll();
+        });
+      };
       reader.readAsDataURL(file);
     }
 
@@ -631,11 +650,13 @@
       if (!fileObj) { triggerProofGallery(taskId); return; }
       if (proofTimers[taskId] && Date.now() < proofTimers[taskId]) return;
       proofTimers[taskId] = Date.now() + 8000; renderAll();
-      await syncWithBjs("submit_proof", { taskId: taskId });
+      await syncWithBjs("submit_proof", { taskId: taskId, imageBase64: fileObj.base64 });
       if (!state.submittedProofIds.includes(taskId)) state.submittedProofIds.push(taskId);
       delete selectedProofFiles[taskId]; saveState(); renderAll();
       showToast(state.lang === "ar" ? "✅ تم الإرسال للمراجعة. ستُضاف مكافأتك فور الموافقة." : "✅ Sent for review.");
     }
+
+    
     function renderTaskCard(t, isMineTab = false) {
       const isAr = state.lang === "ar", isLinked = !!state.linkedAccounts[t.platform], isDone = isTaskDoneByMe(t);
       const isSubmitted = state.submittedProofIds.includes(t.id), isAutoTg = isAutoTelegramTask(t), shownCount = t.totalSlots - t.remaining;
