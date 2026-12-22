@@ -7,40 +7,14 @@
   <script src="https://telegram.org"></script>
   <style>
     :root {
-      --bg: #090806;
-      --card: #14110b;
-      --card-2: #1c170e;
-      --gold: #f0be4a;
-      --gold-bright: #ffd97d;
-      --gold-dim: rgba(240, 190, 74, 0.14);
-      --border: rgba(240, 190, 74, 0.24);
-      --text: #f7f2e7;
-      --muted: #b5a88d;
-      --ok: #38d399;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --bg: #090806; --card: #14110b; --card-2: #1c170e; --gold: #f0be4a; --gold-bright: #ffd97d;
+      --gold-dim: rgba(240, 190, 74, 0.14); --border: rgba(240, 190, 74, 0.24); --text: #f7f2e7;
+      --muted: #b5a88d; --ok: #38d399; --warn: #f59e0b; --danger: #ef4444;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      background: radial-gradient(circle at top, #1d1609 0%, var(--bg) 55%);
-      color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-      min-height: 100vh;
-      padding-bottom: 84px;
-    }
+    body { margin: 0; background: radial-gradient(circle at top, #1d1609 0%, var(--bg) 55%); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; min-height: 100vh; padding-bottom: 84px; }
     .app { max-width: 520px; margin: 0 auto; padding: 14px; }
-    .header-card {
-      background: linear-gradient(135deg, #1b150a, #110d07);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
+    .header-card { background: linear-gradient(135deg, #1b150a, #110d07); border: 1px solid var(--border); border-radius: 18px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
     .brand { font-weight: 800; font-size: 16px; color: var(--gold-bright); }
     .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .badge { font-size: 11px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--gold-dim); color: var(--gold-bright); font-weight: 700; }
@@ -192,8 +166,8 @@
       </div>
 
       <div class="invite-box">
-        <div style="font-weight:800;font-size:13px;color:var(--gold-bright);" data-ar="ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين" data-en="Invite friends & earn 5 coins + mining boost">
-          ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين
+        <div style="font-weight:800;font-size:13px;color:var(--gold-bright);" data-ar="ادعو أصدقاءك واكسب 10 عملات لكل صديق ونسبة تعدين 3%" data-en="Invite friends & earn 10 coins + 3% mining boost">
+          ادعو أصدقاءك واكسب 10 عملات لكل صديق ونسبة تعدين 3%
         </div>
         <input class="invite-link" id="inviteLinkHome" readonly />
         <div class="invite-actions">
@@ -206,7 +180,7 @@
     <section class="page" id="page-earn">
       <div class="earn-banner">
         <h3 data-ar="ادعو واكسب" data-en="Invite & Earn">ادعو واكسب</h3>
-        <p data-ar="ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين" data-en="Invite friends & earn 5 coins + mining boost">ادعو أصدقاءك واكسب 5 عملات لكل رصيد ونسبة التعدين</p>
+        <p data-ar="ادعو أصدقاءك واكسب 10 عملات لكل صديق ونسبة تعدين 3%" data-en="Invite friends & earn 10 coins + 3% mining boost">ادعو أصدقاءك واكسب 10 عملات لكل صديق ونسبة تعدين 3%</p>
         <input class="invite-link" id="inviteLinkEarn" readonly />
         <div class="invite-actions">
           <button class="btn" onclick="copyInvite('inviteLinkEarn')" data-ar="نسخ رابط الإحالة" data-en="Copy Referral Link">نسخ رابط الإحالة</button>
@@ -215,6 +189,7 @@
       </div>
       <div id="earnAccordion"></div>
     </section>
+
     <section class="page" id="page-mine">
       <div class="card">
         <div class="mine-top">
@@ -255,7 +230,6 @@
         </div>
       </div>
     </section>
-
     <section class="page" id="page-market">
       <div class="card">
         <div class="balance-top">
@@ -319,6 +293,7 @@
 
       <div id="marketTaskList"></div>
     </section>
+
     <section class="page" id="page-account">
       <div class="card">
         <div style="font-weight:800;font-size:14px;" data-ar="رصيد الحساب" data-en="Account Balance">رصيد الحساب</div>
@@ -365,12 +340,11 @@
   </nav>
   <script>
     const OWNER_ID = "8052667357";
+    const BOT_USERNAME = "TaskMineTEL_bot";
     const DAY_MS = 86400000, RESET_MS = 172800000, DAILY_MINE_CAP = 5.0, DAILY_STREAK_REWARD = 5.0, MIN_TASK_REWARD = 5.0;
-    const SHARED_TASKS_KEY = "taskmine_shared_tasks_v2";
-    const BJS_WEBHOOK_URL = "https://bots.business";
+    const SHARED_TASKS_KEY = "taskmine_shared_tasks_v3";
+    const BJS_WEBHOOK_URL = "https://api.bots.business/v1/bots/3017288/new-webhook?&command=%2Fsync&public_user_token=0ee316b2552cc746dfee5c11adc4c6ae&user_id=57753671";
     const PLATFORMS = ["Telegram", "X", "Facebook", "TikTok", "YouTube"];
-
-    localStorage.removeItem("taskmine_shared_tasks_v1");
 
     const PLATFORM_ACTIONS = {
       Telegram: [
@@ -409,15 +383,10 @@
     if (tg) { tg.ready(); tg.expand(); }
 
     function extractTgUser() {
-      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
-        return tg.initDataUnsafe.user;
-      }
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) return tg.initDataUnsafe.user;
       try {
         const rawInit = (tg && tg.initData) || new URLSearchParams(location.hash.slice(1)).get("tgWebAppData") || "";
-        if (rawInit) {
-          const uStr = new URLSearchParams(rawInit).get("user");
-          if (uStr) return JSON.parse(uStr);
-        }
+        if (rawInit) { const uStr = new URLSearchParams(rawInit).get("user"); if (uStr) return JSON.parse(uStr); }
       } catch (e) {}
       return null;
     }
@@ -429,7 +398,7 @@
     const userUsername = (tgUser && tgUser.username) ? ("@" + tgUser.username) : (params.get("username") || "لا يوجد");
     const isOwner = (uid === OWNER_ID);
 
-    const storageKey = "taskmine_user_v22_" + (uid || "temp");
+    const storageKey = "taskmine_user_v30_" + (uid || "temp");
     const defaultState = {
       lang: "ar", tm: isOwner ? 1000.0 : 0.0, telAssets: 0,
       pendingTel: 0, dailyMined: 0, mineWindowStart: Date.now(), refs: Number(params.get("refs") || 0),
@@ -461,6 +430,7 @@
             state.telAssets = Number(data.profile.telAssets || 0);
             state.streak = Number(data.profile.streak || 0);
             state.lastClaim = Number(data.profile.lastClaim || 0);
+            if (data.profile.refs !== undefined) state.refs = Number(data.profile.refs || 0);
             if (Array.isArray(data.profile.completedTaskIds)) state.completedTaskIds = data.profile.completedTaskIds;
             if (Array.isArray(data.profile.submittedProofIds)) state.submittedProofIds = data.profile.submittedProofIds;
             if (data.profile.linkedAccounts) state.linkedAccounts = Object.assign({ Telegram: "@" + uid }, data.profile.linkedAccounts);
@@ -538,7 +508,6 @@
         return '<div class="platform-row"><div><span class="platform-name">' + p + '</span></div><button class="btn sm ' + (connected ? 'connected' : '') + '" onclick="openLinkModal(\'' + p + '\')">' + btnTxt + '</button></div>';
       }).join("");
     }
-
     function updateStreakTimer() {
       const now = Date.now(), elapsed = now - (state.lastClaim || 0), btn = document.getElementById("claimStreakBtn"), txt = document.getElementById("streakTimer");
       if (state.lastClaim && elapsed >= RESET_MS && state.streak > 0) { state.streak = 0; saveState(); document.getElementById("streakDays").textContent = "0"; }
@@ -560,7 +529,8 @@
       if (platform === "Telegram") {
         if (actionKey === "channel_join") return state.lang === "ar" ? "📢 للقناة العامة: يكفي رفع البوت كمشرف فيها فقط.\n🔒 للقناة الخاصة: ارفع البوت كمشرف وأعد توجيه أي منشور منها للبوت في الخاص أولاً." : "Public: Admin only. Private: Admin + forward post to bot first.";
         if (actionKey === "group_join") return state.lang === "ar" ? "👥 للمجموعة العامة: تعمل بالرابط مباشرة.\n🔒 للمجموعة الخاصة: أضف البوت كمشرف واكتب أي كلمة بداخلها." : "Public: Direct link. Private: Add bot as admin & send message inside.";
-        if (actionKey === "bot_open") return state.lang === "ar" ? "📸 التحقق اليدوي: سيرفع المنفذ لقطة شاشة من الاستوديو، وتصلك في محادثة البوت للمراجعة." : "Manual review via screenshot sent to your bot DM.";
+        if (actionKey === "bot_open") return state.lang === "ar" ? "🤖 اكتب رابط البوت (ينتهي بـ bot). التحقق يتم برفع لقطة شاشة." : "Enter bot link. Verified via screenshot.";
+        if (actionKey === "post_react") return state.lang === "ar" ? "👍 ضع رابط المنشور المباشر فقط (يحتوي على رقم المنشور)." : "Enter direct post link only.";
       }
       return state.lang === "ar" ? "📸 يتطلب ربط الحساب ورفع لقطة شاشة إثبات من داخل التطبيق." : "Requires linking & screenshot proof.";
     }
@@ -571,6 +541,7 @@
       saveState(); renderMineUI(); pushProfileToServer();
       showToast(state.lang === "ar" ? "تمت إضافة +" + claimed.toFixed(4) + " إلى أصول TEL" : "Added +" + claimed.toFixed(4));
     }
+
     function isTaskDoneByMe(task) { return state.completedTaskIds.includes(task.id); }
     function isTaskPendingVerify(taskId) { return state.pendingVerifyIds.includes(taskId); }
     function isAutoTelegramTask(task) { return task.platform === "Telegram" && (task.actionKey === "channel_join" || task.actionKey === "group_join"); }
@@ -640,7 +611,6 @@
       delete selectedProofFiles[taskId]; saveState(); renderAll();
       showToast(state.lang === "ar" ? "✅ تم الإرسال للمراجعة. ستُضاف مكافأتك فور الموافقة." : "✅ Sent for review.");
     }
-
     function renderTaskCard(t, isMineTab = false) {
       const isAr = state.lang === "ar", isLinked = !!state.linkedAccounts[t.platform], isDone = isTaskDoneByMe(t);
       const isSubmitted = state.submittedProofIds.includes(t.id), isAutoTg = isAutoTelegramTask(t), shownCount = t.totalSlots - t.remaining;
@@ -682,6 +652,7 @@
             '<div class="proof-warn-box">' + (isAr ? "⚠️ ارفع لقطة شاشة حقيقية تُظهر تنفيذ المهمة. الإثبات المزيف يعني خصم نقاطك وحظر الحساب." : "⚠️ Upload a real screenshot proving completion.") + '</div>') +
         '<div class="gm-footer-copy"><button class="copy-link-btn" onclick="copyTextRaw(\'' + t.url + '\')">' + (isAr ? "نسخ الرابط" : "Copy Link") + '</button></div></div>';
     }
+
     function renderEarnAccordion() {
       document.getElementById("earnAccordion").innerHTML = PLATFORMS.map(p => {
         const list = sharedTasks.filter(t => t.platform === p && t.status === "active" && t.remaining > 0 && String(t.owner) !== uid), isOpen = !!openAccordions[p];
@@ -711,11 +682,18 @@
     function validateTelegramTargetType(actionKey, url) {
       const u = String(url || "").trim().toLowerCase();
       const isBotLink = u.endsWith("bot") || u.includes("bot/") || u.includes("bot?") || u.includes("start=") || u.includes("startapp=");
-      if (actionKey === "bot_open" && !isBotLink) return state.lang === "ar" ? "❌ خطأ: هذا القسم مخصص للبوتات فقط! يجب أن ينتهي معرف البوت بـ bot." : "❌ Error: Bots only!";
-      if ((actionKey === "channel_join" || actionKey === "group_join") && isBotLink) return state.lang === "ar" ? "❌ خطأ: لا يمكنك وضع رابط بوت في قسم القنوات أو المجموعات!" : "❌ Error: No bot links here!";
+      const isPostLink = /t\.me\/(c\/\d+\/\d+|[a-z0-9_]+\/\d+)/i.test(u);
+
+      if (actionKey === "bot_open") {
+        if (!isBotLink || isPostLink) return state.lang === "ar" ? "❌ خطأ: هذا القسم مخصص للبوتات فقط! يجب أن ينتهي معرف البوت بـ bot." : "❌ Error: Bots only!";
+      } else if (actionKey === "post_react") {
+        if (!isPostLink || isBotLink) return state.lang === "ar" ? "❌ خطأ: هذا القسم مخصص لروابط المنشورات فقط (يحتوي على رقم المنشور)!" : "❌ Error: Direct post links only!";
+      } else if (actionKey === "channel_join" || actionKey === "group_join") {
+        if (isBotLink) return state.lang === "ar" ? "❌ خطأ: لا يمكنك وضع رابط بوت في قسم القنوات أو المجموعات!" : "❌ Error: No bot links here!";
+        if (isPostLink) return state.lang === "ar" ? "❌ خطأ: ضع رابط القناة أو المجموعة وليس رابط منشور!" : "❌ Error: Put channel/group link, not a post link!";
+      }
       return "";
     }
-
     function createTask() {
       const actionObj = (PLATFORM_ACTIONS[selectedPlatform] || []).find(a => a.key === selectedActionKey);
       const fixedTitle = actionObj ? (state.lang === "ar" ? actionObj.ar : actionObj.en) : "";
@@ -741,6 +719,7 @@
       toggleCreateBox(); saveState(); renderAll(); syncWithBjs("create", { task: newTask });
       showToast(state.lang === "ar" ? "تم نشر المهمة بنجاح" : "Task published");
     }
+
     function toggleTaskStatus(id) { const t = sharedTasks.find(x => x.id === id && String(x.owner) === uid); if (!t) return; t.status = (t.status === "active") ? "paused" : "active"; saveState(); renderAll(); syncWithBjs("toggle", { taskId: id }); }
     function cancelTask(id) { const t = sharedTasks.find(x => x.id === id && String(x.owner) === uid); if (!t || (t.status !== "active" && t.status !== "paused")) return; const refund = Number((t.remaining * t.reward).toFixed(1)); state.tm = Number(((state.tm || 0) + refund).toFixed(1)); t.remaining = 0; t.status = "cancelled"; saveState(); renderAll(); syncWithBjs("cancel", { taskId: id }); showToast(state.lang === "ar" ? "تم الإلغاء واسترجاع " + refund + " TM" : "Refunded " + refund + " TM"); }
 
@@ -753,7 +732,7 @@
 
     function topUpMarket() { showToast(state.lang === "ar" ? "الشحن غير متاح بعد" : "Top-up not available yet"); }
     function copyInvite(inputId) { navigator.clipboard?.writeText(document.getElementById(inputId).value); showToast(state.lang === "ar" ? "تم نسخ الرابط" : "Link copied"); }
-    function shareInvite(inputId) { const url = document.getElementById(inputId).value, text = state.lang === "ar" ? "انضم إلى TaskMine TEL واكسب 5.0 عملات:" : "Join TaskMine TEL:"; if (tg && typeof tg.openTelegramLink === "function") { tg.openTelegramLink("https://t.me" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return; } copyInvite(inputId); }
+    function shareInvite(inputId) { const url = document.getElementById(inputId).value, text = state.lang === "ar" ? "انضم إلى TaskMine TEL واكسب 10.0 عملات:" : "Join TaskMine TEL:"; if (tg && typeof tg.openTelegramLink === "function") { tg.openTelegramLink("https://t.me" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return; } copyInvite(inputId); }
 
     function renderMineUI() {
       checkDailyMineWindow();
@@ -773,8 +752,8 @@
       document.getElementById("accUserId").textContent = uid || "---";
       const f = formatXY(state.tm);
       document.getElementById("homeBalance").textContent = f; document.getElementById("marketBalance").textContent = f; document.getElementById("accountBalance").textContent = f;
-      document.getElementById("streakDays").textContent = state.streak; document.getElementById("refsCount").textContent = state.refs; document.getElementById("refBoost").textContent = "+" + (state.refs * 5) + "%";
-      const refUrl = "https://t.me_" + uid;
+      document.getElementById("streakDays").textContent = state.streak; document.getElementById("refsCount").textContent = state.refs; document.getElementById("refBoost").textContent = "+" + (state.refs * 3) + "%";
+      const refUrl = ["https://t.me", BOT_USERNAME, "?start=ref_", uid].join("");
       document.getElementById("inviteLinkHome").value = refUrl; document.getElementById("inviteLinkEarn").value = refUrl;
       renderPlatforms("homePlatforms"); renderPlatforms("accountPlatforms"); renderEarnAccordion(); syncPlatformActionsDropdown(); renderMarket(); renderMineUI(); updateStreakTimer(); applyLangUI();
     }
@@ -783,7 +762,7 @@
     renderAll(); syncWithBjs("list");
     setInterval(() => {
       checkDailyMineWindow();
-      const rate = 0.0005 * (1 + (state.refs * 5) / 100), remainingCap = Math.max(0, DAILY_MINE_CAP - state.dailyMined);
+      const rate = 0.0005 * (1 + (state.refs * 3) / 100), remainingCap = Math.max(0, DAILY_MINE_CAP - state.dailyMined);
       if (remainingCap > 0) { const gain = Math.min(rate, remainingCap); state.dailyMined = Number((state.dailyMined + gain).toFixed(6)); state.pendingTel = Number((state.pendingTel + gain).toFixed(6)); }
       document.getElementById("mineRateText").textContent = state.lang === "ar" ? "معدل الكسب: +" + rate.toFixed(4) + " / ث (سقف 24 ساعة: 5.0)" : "Rate: +" + rate.toFixed(4) + " / s";
       renderMineUI(); updateStreakTimer();
