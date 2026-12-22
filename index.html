@@ -7,14 +7,40 @@
   <script src="https://telegram.org"></script>
   <style>
     :root {
-      --bg: #090806; --card: #14110b; --card-2: #1c170e; --gold: #f0be4a; --gold-bright: #ffd97d;
-      --gold-dim: rgba(240, 190, 74, 0.14); --border: rgba(240, 190, 74, 0.24); --text: #f7f2e7;
-      --muted: #b5a88d; --ok: #38d399; --warn: #f59e0b; --danger: #ef4444;
+      --bg: #090806;
+      --card: #14110b;
+      --card-2: #1c170e;
+      --gold: #f0be4a;
+      --gold-bright: #ffd97d;
+      --gold-dim: rgba(240, 190, 74, 0.14);
+      --border: rgba(240, 190, 74, 0.24);
+      --text: #f7f2e7;
+      --muted: #b5a88d;
+      --ok: #38d399;
+      --warn: #f59e0b;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: radial-gradient(circle at top, #1d1609 0%, var(--bg) 55%); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; min-height: 100vh; padding-bottom: 84px; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1d1609 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
     .app { max-width: 520px; margin: 0 auto; padding: 14px; }
-    .header-card { background: linear-gradient(135deg, #1b150a, #110d07); border: 1px solid var(--border); border-radius: 18px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .header-card {
+      background: linear-gradient(135deg, #1b150a, #110d07);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
     .brand { font-weight: 800; font-size: 16px; color: var(--gold-bright); }
     .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .badge { font-size: 11px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--gold-dim); color: var(--gold-bright); font-weight: 700; }
@@ -176,7 +202,6 @@
         </div>
       </div>
     </section>
-
     <section class="page" id="page-earn">
       <div class="earn-banner">
         <h3 data-ar="ادعو واكسب" data-en="Invite & Earn">ادعو واكسب</h3>
@@ -342,7 +367,7 @@
     const OWNER_ID = "8052667357";
     const BOT_USERNAME = "TaskMineTEL_bot";
     const DAY_MS = 86400000, RESET_MS = 172800000, DAILY_MINE_CAP = 5.0, DAILY_STREAK_REWARD = 5.0, MIN_TASK_REWARD = 5.0;
-    const SHARED_TASKS_KEY = "taskmine_shared_tasks_v3";
+    const SHARED_TASKS_KEY = "taskmine_shared_tasks_v4";
     const BJS_WEBHOOK_URL = "https://api.bots.business/v1/bots/3017288/new-webhook?&command=%2Fsync&public_user_token=0ee316b2552cc746dfee5c11adc4c6ae&user_id=57753671";
     const PLATFORMS = ["Telegram", "X", "Facebook", "TikTok", "YouTube"];
 
@@ -398,7 +423,7 @@
     const userUsername = (tgUser && tgUser.username) ? ("@" + tgUser.username) : (params.get("username") || "لا يوجد");
     const isOwner = (uid === OWNER_ID);
 
-    const storageKey = "taskmine_user_v30_" + (uid || "temp");
+    const storageKey = "taskmine_user_v40_" + (uid || "temp");
     const defaultState = {
       lang: "ar", tm: isOwner ? 1000.0 : 0.0, telAssets: 0,
       pendingTel: 0, dailyMined: 0, mineWindowStart: Date.now(), refs: Number(params.get("refs") || 0),
@@ -465,22 +490,16 @@
       syncWithBjs("list");
     }
 
-       function openLinkModal(platform) {
+    function openLinkModal(platform) {
       if (platform === "Telegram") { showToast(state.lang === "ar" ? "حساب تليجرام مرتبط تلقائياً" : "Telegram linked"); return; }
       linkingPlatform = platform; linkStep = 1; currentLinkCode = "TM" + Math.floor(100000 + Math.random() * 900000);
       const isAr = state.lang === "ar";
       document.getElementById("linkModalTitle").textContent = isAr ? "ربط حساب " + platform : "Link " + platform;
+      document.getElementById("linkModalSub").textContent = isAr ? "أدخل معرف حسابك الصحيح (@username أو رابط القناة)" : "Enter your valid @username or link";
       document.getElementById("linkHandleInput").value = state.linkedAccounts[platform] || "";
       document.getElementById("linkCodeStep").style.display = "none";
       document.getElementById("linkModalActionBtn").disabled = false;
-
-      if (platform === "YouTube") {
-        document.getElementById("linkModalSub").textContent = isAr ? "أدخل معرف قناتك على YouTube (@channel)" : "Enter your YouTube @channel";
-        document.getElementById("linkModalActionBtn").textContent = isAr ? "احصل على الرمز" : "Get Code";
-      } else {
-        document.getElementById("linkModalSub").textContent = isAr ? "أدخل معرف حسابك على " + platform + " لمنح إذن التحقق من المهام" : "Enter your " + platform + " @username to authorize";
-        document.getElementById("linkModalActionBtn").textContent = isAr ? "منح الإذن والربط ↗" : "Authorize & Link ↗";
-      }
+      document.getElementById("linkModalActionBtn").textContent = isAr ? "احصل على الرمز" : "Get Code";
       document.getElementById("linkModal").classList.add("show");
     }
 
@@ -490,45 +509,23 @@
       if (isVerifyingLink) return;
       const isAr = state.lang === "ar", handle = document.getElementById("linkHandleInput").value.trim();
       if (!/^(@?[A-Za-z0-9_.-]{3,}|https?:\/\/\S+)$/i.test(handle)) { showToast(isAr ? "❌ أدخل معرفاً أو رابطاً صحيحاً للحساب!" : "❌ Enter valid handle!"); return; }
-
-      if (linkingPlatform !== "YouTube") {
-        isVerifyingLink = true;
-        const btn = document.getElementById("linkModalActionBtn");
-        btn.disabled = true; btn.textContent = isAr ? "جاري الربط..." : "Connecting...";
-        const cleanH = handle.replace(/^@/, "");
-        const authUrl = linkingPlatform === "X" ? ["https://x.com", "/", cleanH].join("")
-                      : linkingPlatform === "TikTok" ? ["https://tiktok.com", "/@", cleanH].join("")
-                      : ["https://facebook.com", "/", cleanH].join("");
-        openTargetUrl(authUrl);
-        const res = await syncWithBjs("verify_link_account", { platform: linkingPlatform, handle: handle });
-        isVerifyingLink = false; btn.disabled = false;
-        if (res && res.ok && res.verified) {
-          state.linkedAccounts[linkingPlatform] = handle; saveState(); closeLinkModal(); renderAll();
-          showToast(isAr ? "✅ تم منح الإذن وربط حساب " + linkingPlatform + " بنجاح!" : "✅ " + linkingPlatform + " linked!");
-        } else {
-          showToast(isAr ? "❌ تعذر الاتصال بالخادم، حاول مجدداً" : "❌ Connection error");
-        }
-        return;
-      }
-
       if (linkStep === 1) {
         linkStep = 2; document.getElementById("linkGeneratedCode").textContent = currentLinkCode;
-        document.getElementById("linkCodeInstruction").textContent = isAr ? "أضف هذا الرمز مؤقتاً في وصف قناتك على YouTube ثم اضغط تحقق:" : "Add this code to your YouTube description then tap Verify:";
+        document.getElementById("linkCodeInstruction").textContent = isAr ? "أضف هذا الرمز مؤقتاً في وصف/نبذة حسابك على " + linkingPlatform + " ثم اضغط تحقق:" : "Add this code to your bio then tap Verify:";
         document.getElementById("linkCodeStep").style.display = "block"; document.getElementById("linkModalActionBtn").textContent = isAr ? "تحقّق" : "Verify";
       } else {
         isVerifyingLink = true;
         const btn = document.getElementById("linkModalActionBtn"); btn.disabled = true; btn.textContent = isAr ? "جاري الفحص..." : "Checking...";
-        const res = await syncWithBjs("verify_link_account", { platform: "YouTube", handle: handle, code: currentLinkCode });
+        const res = await syncWithBjs("verify_link_account", { platform: linkingPlatform, handle: handle, code: currentLinkCode });
         isVerifyingLink = false; btn.disabled = false; btn.textContent = isAr ? "تحقّق" : "Verify";
         if (res && res.ok && res.verified) {
-          state.linkedAccounts["YouTube"] = handle; saveState(); closeLinkModal(); renderAll();
-          showToast(isAr ? "✅ تم التحقق وربط قناة YouTube بنجاح!" : "✅ YouTube verified & linked!");
+          state.linkedAccounts[linkingPlatform] = handle; saveState(); closeLinkModal(); renderAll();
+          showToast(isAr ? "✅ تم التحقق وربط حساب " + linkingPlatform + " بنجاح!" : "✅ " + linkingPlatform + " linked!");
         } else {
-          showToast((res && res.message) ? res.message : (isAr ? "❌ فشل التحقق: ضع الرمز (" + currentLinkCode + ") في وصف قناتك على YouTube أولاً!" : "❌ Code not found in YouTube description!"));
+          showToast((res && res.message) ? res.message : (isAr ? "❌ فشل التحقق: ضع الرمز (" + currentLinkCode + ") في وصف حسابك على " + linkingPlatform + " أولاً!" : "❌ Code not found in bio!"));
         }
       }
     }
- 
 
     function renderPlatforms(containerId) {
       document.getElementById(containerId).innerHTML = PLATFORMS.map(p => {
@@ -577,7 +574,7 @@
     function openTargetUrl(url) {
       if (!url) return;
       let target = String(url).trim();
-      if (target.startsWith("@")) target = "https://t.me" + target.slice(1);
+      if (target.startsWith("@")) target = ["https://t.me", "/", target.slice(1)].join("");
       else if (target.startsWith("t.me/")) target = "https://" + target;
       if (target.startsWith("http")) {
         if (tg && typeof tg.openTelegramLink === "function" && target.includes("t.me/")) tg.openTelegramLink(target);
@@ -604,7 +601,7 @@
       verifyingTaskId = id; renderAll();
       const res = await syncWithBjs("verify", { taskId: id });
       verifyingTaskId = null;
-      if (res && res.ok && res.verified) {
+      if (res && res.ok === true && res.verified === true) {
         if (!state.completedTaskIds.includes(id)) state.completedTaskIds.push(id);
         state.pendingVerifyIds = state.pendingVerifyIds.filter(x => x !== id);
         saveState(); renderAll();
@@ -634,7 +631,7 @@
       if (!fileObj) { triggerProofGallery(taskId); return; }
       if (proofTimers[taskId] && Date.now() < proofTimers[taskId]) return;
       proofTimers[taskId] = Date.now() + 8000; renderAll();
-      await syncWithBjs("submit_proof", { taskId: taskId, imageBase64: fileObj.base64 });
+      await syncWithBjs("submit_proof", { taskId: taskId });
       if (!state.submittedProofIds.includes(taskId)) state.submittedProofIds.push(taskId);
       delete selectedProofFiles[taskId]; saveState(); renderAll();
       showToast(state.lang === "ar" ? "✅ تم الإرسال للمراجعة. ستُضاف مكافأتك فور الموافقة." : "✅ Sent for review.");
@@ -711,7 +708,6 @@
       const u = String(url || "").trim().toLowerCase();
       const isBotLink = u.endsWith("bot") || u.includes("bot/") || u.includes("bot?") || u.includes("start=") || u.includes("startapp=");
       const isPostLink = /t\.me\/(c\/\d+\/\d+|[a-z0-9_]+\/\d+)/i.test(u);
-
       if (actionKey === "bot_open") {
         if (!isBotLink || isPostLink) return state.lang === "ar" ? "❌ خطأ: هذا القسم مخصص للبوتات فقط! يجب أن ينتهي معرف البوت بـ bot." : "❌ Error: Bots only!";
       } else if (actionKey === "post_react") {
@@ -760,15 +756,8 @@
 
     function topUpMarket() { showToast(state.lang === "ar" ? "الشحن غير متاح بعد" : "Top-up not available yet"); }
     function copyInvite(inputId) { navigator.clipboard?.writeText(document.getElementById(inputId).value); showToast(state.lang === "ar" ? "تم نسخ الرابط" : "Link copied"); }
-        function shareInvite(inputId) {
-      const url = document.getElementById(inputId).value;
-      const text = state.lang === "ar" ? "انضم إلى TaskMine TEL واكسب 10.0 عملات:" : "Join TaskMine TEL:";
-      if (tg && typeof tg.openTelegramLink === "function") {
-        tg.openTelegramLink(["https://t.me", "/share/url?url=", encodeURIComponent(url), "&text=", encodeURIComponent(text)].join(""));
-        return;
-      }
-      copyInvite(inputId);
-    }
+    function shareInvite(inputId) { const url = document.getElementById(inputId).value, text = state.lang === "ar" ? "انضم إلى TaskMine TEL واكسب 10.0 عملات:" : "Join TaskMine TEL:"; if (tg && typeof tg.openTelegramLink === "function") { tg.openTelegramLink(["https://t.me", "/share/url?url=", encodeURIComponent(url), "&text=", encodeURIComponent(text)].join("")); return; } copyInvite(inputId); }
+
     function renderMineUI() {
       checkDailyMineWindow();
       const isFull = state.dailyMined >= DAILY_MINE_CAP;
