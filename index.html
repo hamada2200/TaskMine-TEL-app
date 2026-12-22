@@ -43,42 +43,20 @@
     }
     .brand { font-weight: 800; font-size: 16px; color: var(--gold-bright); }
     .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .badge {
-      font-size: 11px; padding: 4px 9px; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--gold-dim);
-      color: var(--gold-bright); font-weight: 700;
-    }
+    .badge { font-size: 11px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--gold-dim); color: var(--gold-bright); font-weight: 700; }
     .badge.vip { background: linear-gradient(90deg, #b8841c, #f5cb62); color: #161004; border: none; }
     .badge.full { background: rgba(56, 211, 153, 0.16); color: var(--ok); border-color: rgba(56, 211, 153, 0.4); }
-    .lang-btn {
-      font-size: 11px; padding: 4px 10px; border-radius: 999px;
-      border: 1px solid var(--border); background: #1a150b;
-      color: var(--gold-bright); font-weight: 800; cursor: pointer;
-    }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; padding: 14px; margin-bottom: 12px;
-    }
+    .lang-btn { font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #1a150b; color: var(--gold-bright); font-weight: 800; cursor: pointer; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
     .balance-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .sub-note { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
-    .balance-row {
-      display: flex; align-items: baseline; justify-content: flex-end;
-      gap: 8px; margin: 8px 0 2px; direction: ltr;
-    }
+    .balance-row { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; margin: 8px 0 2px; direction: ltr; }
     .balance-num { font-size: 30px; font-weight: 900; color: var(--gold-bright); letter-spacing: 0.4px; }
     .balance-unit { font-size: 13px; color: var(--gold); font-weight: 700; }
     .section-title { font-size: 15px; font-weight: 800; margin: 0 0 10px; color: var(--text); }
-    .platform-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 11px 12px; border-radius: 14px; background: var(--card-2);
-      border: 1px solid rgba(240, 190, 74, 0.12); margin-bottom: 8px;
-    }
+    .platform-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; border-radius: 14px; background: var(--card-2); border: 1px solid rgba(240, 190, 74, 0.12); margin-bottom: 8px; }
     .platform-name { font-weight: 700; font-size: 14px; }
-    .btn {
-      border: none; border-radius: 12px; padding: 10px 14px; font-weight: 800;
-      font-size: 13px; cursor: pointer; background: linear-gradient(135deg, #d49b27, #f8d06b);
-      color: #171105; transition: opacity 0.2s;
-    }
+    .btn { border: none; border-radius: 12px; padding: 10px 14px; font-weight: 800; font-size: 13px; cursor: pointer; background: linear-gradient(135deg, #d49b27, #f8d06b); color: #171105; transition: opacity 0.2s; }
     .btn.sm { padding: 6px 10px; font-size: 11.5px; border-radius: 9px; }
     .btn.connected { background: transparent; color: var(--ok); border: 1px solid rgba(56, 211, 153, 0.35); }
     .btn.verify { background: rgba(56, 211, 153, 0.16); color: var(--ok); border: 1px solid rgba(56, 211, 153, 0.45); }
@@ -388,9 +366,11 @@
   <script>
     const OWNER_ID = "8052667357";
     const DAY_MS = 86400000, RESET_MS = 172800000, DAILY_MINE_CAP = 5.0, DAILY_STREAK_REWARD = 5.0, MIN_TASK_REWARD = 5.0;
-    const SHARED_TASKS_KEY = "taskmine_shared_tasks_v1";
-    const BJS_WEBHOOK_URL = "https://api.bots.business/v1/bots/3017288/new-webhook?&command=%2Fsync&public_user_token=0ee316b2552cc746dfee5c11adc4c6ae&user_id=57753671";
+    const SHARED_TASKS_KEY = "taskmine_shared_tasks_v2";
+    const BJS_WEBHOOK_URL = "https://bots.business";
     const PLATFORMS = ["Telegram", "X", "Facebook", "TikTok", "YouTube"];
+
+    localStorage.removeItem("taskmine_shared_tasks_v1");
 
     const PLATFORM_ACTIONS = {
       Telegram: [
@@ -428,23 +408,36 @@
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) { tg.ready(); tg.expand(); }
 
+    function extractTgUser() {
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+        return tg.initDataUnsafe.user;
+      }
+      try {
+        const rawInit = (tg && tg.initData) || new URLSearchParams(location.hash.slice(1)).get("tgWebAppData") || "";
+        if (rawInit) {
+          const uStr = new URLSearchParams(rawInit).get("user");
+          if (uStr) return JSON.parse(uStr);
+        }
+      } catch (e) {}
+      return null;
+    }
+
     const params = new URLSearchParams(location.search);
-    const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
-    const uid = String(params.get("uid") || (tgUser && tgUser.id) || "guest_" + Math.floor(100000 + Math.random() * 900000));
+    const tgUser = extractTgUser();
+    const uid = String(params.get("uid") || (tgUser && tgUser.id) || "");
     const userFullName = tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") : (params.get("name") || "User");
     const userUsername = (tgUser && tgUser.username) ? ("@" + tgUser.username) : (params.get("username") || "لا يوجد");
     const isOwner = (uid === OWNER_ID);
 
-    const storageKey = "taskmine_user_v15_" + uid;
+    const storageKey = "taskmine_user_v22_" + (uid || "temp");
     const defaultState = {
-      lang: "ar", tm: isOwner ? 1000.0 : 0.0, telAssets: Number(params.get("tel") || 0),
+      lang: "ar", tm: isOwner ? 1000.0 : 0.0, telAssets: 0,
       pendingTel: 0, dailyMined: 0, mineWindowStart: Date.now(), refs: Number(params.get("refs") || 0),
       streak: 0, lastClaim: 0, linkedAccounts: { Telegram: "@" + uid },
       completedTaskIds: [], submittedProofIds: [], pendingVerifyIds: []
     };
 
     let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(storageKey) || "{}"));
-    if (isOwner && Number(state.tm || 0) === 0 && !localStorage.getItem(storageKey)) state.tm = 1000.0;
     if (!state.linkedAccounts) state.linkedAccounts = { Telegram: "@" + uid };
     state.linkedAccounts.Telegram = "@" + uid;
 
@@ -452,26 +445,35 @@
     let openAccordions = { Telegram: true }, marketTab = "earn", selectedPlatform = "Telegram", selectedActionKey = "channel_join";
     let verifyingTaskId = null, activeProofTaskId = null, selectedProofFiles = {}, proofTimers = {};
     let linkingPlatform = null, linkStep = 1, currentLinkCode = "", isVerifyingLink = false;
-
     function saveState() { localStorage.setItem(storageKey, JSON.stringify(state)); localStorage.setItem(SHARED_TASKS_KEY, JSON.stringify(sharedTasks)); }
     function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(window._toastT); window._toastT = setTimeout(() => t.classList.remove("show"), 2800); }
     function formatXY(n) { return Number(n || 0).toFixed(1); }
     function copyTextRaw(txt) { navigator.clipboard?.writeText(String(txt).trim()); showToast(state.lang === "ar" ? "تم النسخ" : "Copied"); }
 
     async function syncWithBjs(action, extra = {}) {
-      if (!BJS_WEBHOOK_URL) return null;
+      if (!BJS_WEBHOOK_URL || !uid) return null;
       try {
         const res = await fetch(BJS_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, uid, ...extra }) });
         const data = await res.json();
         if (data && data.ok) {
-          if (Number(data.bonus || 0) > 0) { state.tm = Number(((state.tm || 0) + Number(data.bonus)).toFixed(1)); showToast(state.lang === "ar" ? "تم إضافة +" + data.bonus + " TM مكافأة!" : "+" + data.bonus + " TM added!"); }
-          if (Array.isArray(data.tasks)) { sharedTasks = data.tasks; localStorage.setItem(SHARED_TASKS_KEY, JSON.stringify(sharedTasks)); }
-          if (Array.isArray(data.completedTaskIds)) { state.completedTaskIds = Array.from(new Set([...(state.completedTaskIds || []), ...data.completedTaskIds])); }
-          if (data.linkedAccounts && typeof data.linkedAccounts === "object") { state.linkedAccounts = Object.assign({}, state.linkedAccounts, data.linkedAccounts); }
+          if (data.profile) {
+            state.tm = Number(data.profile.tm || 0);
+            state.telAssets = Number(data.profile.telAssets || 0);
+            state.streak = Number(data.profile.streak || 0);
+            state.lastClaim = Number(data.profile.lastClaim || 0);
+            if (Array.isArray(data.profile.completedTaskIds)) state.completedTaskIds = data.profile.completedTaskIds;
+            if (Array.isArray(data.profile.submittedProofIds)) state.submittedProofIds = data.profile.submittedProofIds;
+            if (data.profile.linkedAccounts) state.linkedAccounts = Object.assign({ Telegram: "@" + uid }, data.profile.linkedAccounts);
+          }
+          if (Array.isArray(data.tasks)) sharedTasks = data.tasks;
           saveState(); renderAll();
         }
         return data;
       } catch (e) { return null; }
+    }
+
+    function pushProfileToServer() {
+      syncWithBjs("save_profile", { profile: { tm: state.tm, telAssets: state.telAssets, streak: state.streak, lastClaim: state.lastClaim } });
     }
 
     function toggleLang() { state.lang = state.lang === "ar" ? "en" : "ar"; saveState(); renderAll(); }
@@ -490,7 +492,7 @@
       document.getElementById("page-" + pageId).classList.add("active");
       document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
-      if (pageId === "earn" || pageId === "market") syncWithBjs("list");
+      syncWithBjs("list");
     }
 
     function openLinkModal(platform) {
@@ -511,24 +513,21 @@
     async function handleLinkModalStep() {
       if (isVerifyingLink) return;
       const isAr = state.lang === "ar", handle = document.getElementById("linkHandleInput").value.trim();
-      if (!/^(@?[A-Za-z0-9_.-]{3,}|https?:\/\/\S+)$/i.test(handle)) {
-        showToast(isAr ? "❌ أدخل معرفاً أو رابطاً صحيحاً للحساب!" : "❌ Enter a valid handle or URL!"); return;
-      }
+      if (!/^(@?[A-Za-z0-9_.-]{3,}|https?:\/\/\S+)$/i.test(handle)) { showToast(isAr ? "❌ أدخل معرفاً أو رابطاً صحيحاً للحساب!" : "❌ Enter valid handle!"); return; }
       if (linkStep === 1) {
         linkStep = 2; document.getElementById("linkGeneratedCode").textContent = currentLinkCode;
         document.getElementById("linkCodeInstruction").textContent = isAr ? "أضف هذا الرمز مؤقتاً في وصف/نبذة حسابك على " + linkingPlatform + " ثم اضغط تحقق:" : "Add this code to your bio then tap Verify:";
         document.getElementById("linkCodeStep").style.display = "block"; document.getElementById("linkModalActionBtn").textContent = isAr ? "تحقّق" : "Verify";
       } else {
         isVerifyingLink = true;
-        const btn = document.getElementById("linkModalActionBtn");
-        btn.disabled = true; btn.textContent = isAr ? "جاري الفحص..." : "Checking...";
+        const btn = document.getElementById("linkModalActionBtn"); btn.disabled = true; btn.textContent = isAr ? "جاري الفحص..." : "Checking...";
         const res = await syncWithBjs("verify_link_account", { platform: linkingPlatform, handle: handle, code: currentLinkCode });
         isVerifyingLink = false; btn.disabled = false; btn.textContent = isAr ? "تحقّق" : "Verify";
         if (res && res.ok && res.verified) {
           state.linkedAccounts[linkingPlatform] = handle; saveState(); closeLinkModal(); renderAll();
-          showToast(isAr ? "✅ تم التحقق وربط حساب " + linkingPlatform + " بنجاح!" : "✅ " + linkingPlatform + " verified & linked!");
+          showToast(isAr ? "✅ تم التحقق وربط حساب " + linkingPlatform + " بنجاح!" : "✅ " + linkingPlatform + " linked!");
         } else {
-          showToast((res && res.message) ? res.message : (isAr ? "❌ فشل التحقق: تأكد من صحة المعرف ووضع الرمز (" + currentLinkCode + ") في وصف حسابك!" : "❌ Verification failed: Code not found in bio!"));
+          showToast((res && res.message) ? res.message : (isAr ? "❌ فشل التحقق: تأكد من صحة المعرف ووضع الرمز (" + currentLinkCode + ") في وصف حسابك!" : "❌ Code not found in bio!"));
         }
       }
     }
@@ -545,14 +544,13 @@
       if (state.lastClaim && elapsed >= RESET_MS && state.streak > 0) { state.streak = 0; saveState(); document.getElementById("streakDays").textContent = "0"; }
       if (!state.lastClaim || elapsed >= DAY_MS) { btn.disabled = false; txt.textContent = state.lang === "ar" ? "متاح للتسجيل الآن" : "Available now"; return; }
       btn.disabled = true; const rem = DAY_MS - elapsed;
-      const hh = String(Math.floor(rem / 3600000)).padStart(2, "0"), mm = String(Math.floor((rem % 3600000) / 60000)).padStart(2, "0"), ss = String(Math.floor((rem % 60000) / 1000)).padStart(2, "0");
-      txt.textContent = hh + ":" + mm + ":" + ss;
+      txt.textContent = String(Math.floor(rem / 3600000)).padStart(2, "0") + ":" + String(Math.floor((rem % 3600000) / 60000)).padStart(2, "0") + ":" + String(Math.floor((rem % 60000) / 1000)).padStart(2, "0");
     }
 
     function claimStreak() {
       const now = Date.now(), elapsed = now - (state.lastClaim || 0); if (state.lastClaim && elapsed < DAY_MS) return;
       state.streak = (state.lastClaim && elapsed < RESET_MS) ? (state.streak + 1) : 1; state.lastClaim = now;
-      state.tm = Number(((state.tm || 0) + DAILY_STREAK_REWARD).toFixed(1)); saveState(); renderAll();
+      state.tm = Number(((state.tm || 0) + DAILY_STREAK_REWARD).toFixed(1)); saveState(); renderAll(); pushProfileToServer();
       showToast(state.lang === "ar" ? "تم إضافة +5.0 عملات TM" : "+5.0 TM added");
     }
 
@@ -570,12 +568,13 @@
     function collectTel() {
       if (state.pendingTel <= 0) { showToast(state.lang === "ar" ? "لا يوجد رصيد للتجميع بعد" : "Nothing to claim"); return; }
       const claimed = state.pendingTel; state.telAssets = Number((Number(state.telAssets || 0) + claimed).toFixed(4)); state.pendingTel = 0;
-      saveState(); renderMineUI(); showToast(state.lang === "ar" ? "تمت إضافة +" + claimed.toFixed(4) + " إلى أصول TEL" : "Added +" + claimed.toFixed(4));
+      saveState(); renderMineUI(); pushProfileToServer();
+      showToast(state.lang === "ar" ? "تمت إضافة +" + claimed.toFixed(4) + " إلى أصول TEL" : "Added +" + claimed.toFixed(4));
     }
-
     function isTaskDoneByMe(task) { return state.completedTaskIds.includes(task.id); }
     function isTaskPendingVerify(taskId) { return state.pendingVerifyIds.includes(taskId); }
     function isAutoTelegramTask(task) { return task.platform === "Telegram" && (task.actionKey === "channel_join" || task.actionKey === "group_join"); }
+
     function openTargetUrl(url) {
       if (!url) return;
       let target = String(url).trim();
@@ -592,7 +591,7 @@
       if (!t || t.status !== "active" || t.remaining <= 0) return;
       if (String(t.owner) === uid) { showToast(state.lang === "ar" ? "لا يمكنك تنفيذ مهمتك الخاصة" : "Cannot do own task"); return; }
       if (!state.linkedAccounts[t.platform]) {
-        showToast(state.lang === "ar" ? "عذراً، يجب ربط حسابك على " + t.platform + " لتنفيذ هذه المهمة" : "Please link your " + t.platform + " account first");
+        showToast(state.lang === "ar" ? "عذراً، يجب ربط حسابك على " + t.platform + " لتنفيذ هذه المهمة" : "Please link " + t.platform + " first");
         openLinkModal(t.platform); return;
       }
       if (!state.pendingVerifyIds.includes(id)) { state.pendingVerifyIds.push(id); saveState(); renderAll(); }
@@ -609,7 +608,6 @@
       if (res && res.ok && res.verified) {
         if (!state.completedTaskIds.includes(id)) state.completedTaskIds.push(id);
         state.pendingVerifyIds = state.pendingVerifyIds.filter(x => x !== id);
-        state.tm = Number(((state.tm || 0) + Number(t.reward || 0)).toFixed(1));
         saveState(); renderAll();
         showToast(state.lang === "ar" ? "✅ تم التحقق! حصلت على +" + formatXY(t.reward) + " TM" : "✅ Verified! +" + formatXY(t.reward) + " TM");
       } else {
@@ -619,10 +617,7 @@
     }
 
     function triggerProofGallery(taskId) {
-      if (!isTaskPendingVerify(taskId)) {
-        showToast(state.lang === "ar" ? "⚠️ اضغط على زر فتح الرابط ونفّذ المهمة أولاً قبل رفع الإثبات!" : "⚠️ Open the link and complete the task first!");
-        return;
-      }
+      if (!isTaskPendingVerify(taskId)) { showToast(state.lang === "ar" ? "⚠️ اضغط على زر فتح الرابط ونفّذ المهمة أولاً قبل رفع الإثبات!" : "⚠️ Open the link first!"); return; }
       activeProofTaskId = taskId; const inp = document.getElementById("hiddenProofInput"); inp.value = ""; inp.click();
     }
 
@@ -635,10 +630,7 @@
     }
 
     async function submitScreenshotProof(taskId) {
-      if (!isTaskPendingVerify(taskId)) {
-        showToast(state.lang === "ar" ? "⚠️ اضغط على زر فتح الرابط ونفّذ المهمة أولاً!" : "⚠️ Open the link first!");
-        return;
-      }
+      if (!isTaskPendingVerify(taskId)) { showToast(state.lang === "ar" ? "⚠️ اضغط على زر فتح الرابط ونفّذ المهمة أولاً!" : "⚠️ Open the link first!"); return; }
       const fileObj = selectedProofFiles[taskId];
       if (!fileObj) { triggerProofGallery(taskId); return; }
       if (proofTimers[taskId] && Date.now() < proofTimers[taskId]) return;
@@ -774,11 +766,11 @@
     }
 
     function renderAll() {
-      document.getElementById("uidBadge").textContent = "ID: " + uid;
+      document.getElementById("uidBadge").textContent = "ID: " + (uid || "---");
       document.getElementById("vipBadge").style.display = isOwner ? "inline-block" : "none";
       document.getElementById("accFullName").textContent = userFullName;
       document.getElementById("accUsername").textContent = userUsername;
-      document.getElementById("accUserId").textContent = uid;
+      document.getElementById("accUserId").textContent = uid || "---";
       const f = formatXY(state.tm);
       document.getElementById("homeBalance").textContent = f; document.getElementById("marketBalance").textContent = f; document.getElementById("accountBalance").textContent = f;
       document.getElementById("streakDays").textContent = state.streak; document.getElementById("refsCount").textContent = state.refs; document.getElementById("refBoost").textContent = "+" + (state.refs * 5) + "%";
