@@ -732,8 +732,15 @@
 
     function topUpMarket() { showToast(state.lang === "ar" ? "الشحن غير متاح بعد" : "Top-up not available yet"); }
     function copyInvite(inputId) { navigator.clipboard?.writeText(document.getElementById(inputId).value); showToast(state.lang === "ar" ? "تم نسخ الرابط" : "Link copied"); }
-    function shareInvite(inputId) { const url = document.getElementById(inputId).value, text = state.lang === "ar" ? "انضم إلى TaskMine TEL واكسب 10.0 عملات:" : "Join TaskMine TEL:"; if (tg && typeof tg.openTelegramLink === "function") { tg.openTelegramLink("https://t.me" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return; } copyInvite(inputId); }
-
+        function shareInvite(inputId) {
+      const url = document.getElementById(inputId).value;
+      const text = state.lang === "ar" ? "انضم إلى TaskMine TEL واكسب 10.0 عملات:" : "Join TaskMine TEL:";
+      if (tg && typeof tg.openTelegramLink === "function") {
+        tg.openTelegramLink(["https://t.me", "/share/url?url=", encodeURIComponent(url), "&text=", encodeURIComponent(text)].join(""));
+        return;
+      }
+      copyInvite(inputId);
+    }
     function renderMineUI() {
       checkDailyMineWindow();
       const isFull = state.dailyMined >= DAILY_MINE_CAP;
