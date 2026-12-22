@@ -465,16 +465,22 @@
       syncWithBjs("list");
     }
 
-    function openLinkModal(platform) {
+       function openLinkModal(platform) {
       if (platform === "Telegram") { showToast(state.lang === "ar" ? "حساب تليجرام مرتبط تلقائياً" : "Telegram linked"); return; }
       linkingPlatform = platform; linkStep = 1; currentLinkCode = "TM" + Math.floor(100000 + Math.random() * 900000);
       const isAr = state.lang === "ar";
-      document.getElementById("linkModalTitle").textContent = isAr ? "اربط حسابك على " + platform : "Link " + platform;
-      document.getElementById("linkModalSub").textContent = isAr ? "أدخل معرف حسابك الصحيح (@username أو رابط القناة)" : "Enter your valid @username or channel link";
+      document.getElementById("linkModalTitle").textContent = isAr ? "ربط حساب " + platform : "Link " + platform;
       document.getElementById("linkHandleInput").value = state.linkedAccounts[platform] || "";
       document.getElementById("linkCodeStep").style.display = "none";
       document.getElementById("linkModalActionBtn").disabled = false;
-      document.getElementById("linkModalActionBtn").textContent = isAr ? "احصل على الرمز" : "Get Code";
+
+      if (platform === "YouTube") {
+        document.getElementById("linkModalSub").textContent = isAr ? "أدخل معرف قناتك على YouTube (@channel)" : "Enter your YouTube @channel";
+        document.getElementById("linkModalActionBtn").textContent = isAr ? "احصل على الرمز" : "Get Code";
+      } else {
+        document.getElementById("linkModalSub").textContent = isAr ? "أدخل معرف حسابك على " + platform + " لمنح إذن التحقق من المهام" : "Enter your " + platform + " @username to authorize";
+        document.getElementById("linkModalActionBtn").textContent = isAr ? "منح الإذن والربط ↗" : "Authorize & Link ↗";
+      }
       document.getElementById("linkModal").classList.add("show");
     }
 
@@ -484,23 +490,45 @@
       if (isVerifyingLink) return;
       const isAr = state.lang === "ar", handle = document.getElementById("linkHandleInput").value.trim();
       if (!/^(@?[A-Za-z0-9_.-]{3,}|https?:\/\/\S+)$/i.test(handle)) { showToast(isAr ? "❌ أدخل معرفاً أو رابطاً صحيحاً للحساب!" : "❌ Enter valid handle!"); return; }
+
+      if (linkingPlatform !== "YouTube") {
+        isVerifyingLink = true;
+        const btn = document.getElementById("linkModalActionBtn");
+        btn.disabled = true; btn.textContent = isAr ? "جاري الربط..." : "Connecting...";
+        const cleanH = handle.replace(/^@/, "");
+        const authUrl = linkingPlatform === "X" ? ["https://x.com", "/", cleanH].join("")
+                      : linkingPlatform === "TikTok" ? ["https://tiktok.com", "/@", cleanH].join("")
+                      : ["https://facebook.com", "/", cleanH].join("");
+        openTargetUrl(authUrl);
+        const res = await syncWithBjs("verify_link_account", { platform: linkingPlatform, handle: handle });
+        isVerifyingLink = false; btn.disabled = false;
+        if (res && res.ok && res.verified) {
+          state.linkedAccounts[linkingPlatform] = handle; saveState(); closeLinkModal(); renderAll();
+          showToast(isAr ? "✅ تم منح الإذن وربط حساب " + linkingPlatform + " بنجاح!" : "✅ " + linkingPlatform + " linked!");
+        } else {
+          showToast(isAr ? "❌ تعذر الاتصال بالخادم، حاول مجدداً" : "❌ Connection error");
+        }
+        return;
+      }
+
       if (linkStep === 1) {
         linkStep = 2; document.getElementById("linkGeneratedCode").textContent = currentLinkCode;
-        document.getElementById("linkCodeInstruction").textContent = isAr ? "أضف هذا الرمز مؤقتاً في وصف/نبذة حسابك على " + linkingPlatform + " ثم اضغط تحقق:" : "Add this code to your bio then tap Verify:";
+        document.getElementById("linkCodeInstruction").textContent = isAr ? "أضف هذا الرمز مؤقتاً في وصف قناتك على YouTube ثم اضغط تحقق:" : "Add this code to your YouTube description then tap Verify:";
         document.getElementById("linkCodeStep").style.display = "block"; document.getElementById("linkModalActionBtn").textContent = isAr ? "تحقّق" : "Verify";
       } else {
         isVerifyingLink = true;
         const btn = document.getElementById("linkModalActionBtn"); btn.disabled = true; btn.textContent = isAr ? "جاري الفحص..." : "Checking...";
-        const res = await syncWithBjs("verify_link_account", { platform: linkingPlatform, handle: handle, code: currentLinkCode });
+        const res = await syncWithBjs("verify_link_account", { platform: "YouTube", handle: handle, code: currentLinkCode });
         isVerifyingLink = false; btn.disabled = false; btn.textContent = isAr ? "تحقّق" : "Verify";
         if (res && res.ok && res.verified) {
-          state.linkedAccounts[linkingPlatform] = handle; saveState(); closeLinkModal(); renderAll();
-          showToast(isAr ? "✅ تم التحقق وربط حساب " + linkingPlatform + " بنجاح!" : "✅ " + linkingPlatform + " linked!");
+          state.linkedAccounts["YouTube"] = handle; saveState(); closeLinkModal(); renderAll();
+          showToast(isAr ? "✅ تم التحقق وربط قناة YouTube بنجاح!" : "✅ YouTube verified & linked!");
         } else {
-          showToast((res && res.message) ? res.message : (isAr ? "❌ فشل التحقق: تأكد من صحة المعرف ووضع الرمز (" + currentLinkCode + ") في وصف حسابك!" : "❌ Code not found in bio!"));
+          showToast((res && res.message) ? res.message : (isAr ? "❌ فشل التحقق: ضع الرمز (" + currentLinkCode + ") في وصف قناتك على YouTube أولاً!" : "❌ Code not found in YouTube description!"));
         }
       }
     }
+ 
 
     function renderPlatforms(containerId) {
       document.getElementById(containerId).innerHTML = PLATFORMS.map(p => {
