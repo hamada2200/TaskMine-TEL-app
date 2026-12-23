@@ -644,7 +644,7 @@
       reader.readAsDataURL(file);
     }
 
-        async function submitScreenshotProof(taskId) {
+    async function submitScreenshotProof(taskId) {
       if (!isTaskPendingVerify(taskId)) { showToast(state.lang === "ar" ? "⚠️ اضغط على زر فتح الرابط ونفّذ المهمة أولاً!" : "⚠️ Open the link first!"); return; }
       const fileObj = selectedProofFiles[taskId];
       if (!fileObj) { triggerProofGallery(taskId); return; }
@@ -659,18 +659,26 @@
       try {
         const blob = await (await fetch(fileObj.base64)).blob();
         const fd = new FormData();
+        const ownerLang = t.ownerLang || state.lang || "ar";
+        const capTxt = ownerLang === "en"
+          ? "📸 <b>New Task Proof Review Request!</b>\n\n📌 Task: <b>" + t.title + "</b>\n🔗 Link: " + t.url + "\n👤 Executor: <code>" + uid + "</code>\n💰 Reward: <b>" + t.reward + " TM</b>"
+          : "📸 <b>طلب مراجعة إثبات لمهمة!</b>\n\n📌 المهمة: <b>" + t.title + "</b>\n🔗 الرابط: " + t.url + "\n👤 المنفذ: <code>" + uid + "</code>\n💰 المكافأة: <b>" + t.reward + " TM</b>";
+
+        const btnOk = ownerLang === "en" ? "✅ Approve & Pay" : "✅ موافقة ومنح المكافأة";
+        const btnNo = ownerLang === "en" ? "❌ Reject with Reason" : "❌ رفض مع توضيح السبب";
+
         fd.append("chat_id", String(t.owner));
         fd.append("photo", blob, "proof.jpg");
-        fd.append("caption", "📸 <b>طلب مراجعة إثبات لمهمة!</b>\n\n📌 المهمة: <b>" + t.title + "</b>\n🔗 الرابط: " + t.url + "\n👤 المنفذ: <code>" + uid + "</code>\n💰 المكافأة: <b>" + t.reward + " TM</b>");
+        fd.append("caption", capTxt);
         fd.append("parse_mode", "HTML");
         fd.append("reply_markup", JSON.stringify({
           inline_keyboard: [[
-            { text: "✅ موافقة ومنح المكافأة", callback_data: "/appProofOk " + proofId },
-            { text: "❌ رفض مع توضيح السبب", callback_data: "/appProofNo " + proofId }
+            { text: btnOk, callback_data: "/appProofOk " + proofId },
+            { text: btnNo, callback_data: "/appProofNo " + proofId }
           ]]
         }));
 
-        const BOT_TOKEN = "9189190931:AAEO1AGNFT1-_rs9-bmqOIy2EOcE60X9UeA";
+        const BOT_TOKEN = "8189190931:AAE0IAGNFT1-_rs9-bmq0Iy2E0cE60X9UeA";
         await fetch(["https://api.", "telegram.org", "/bot", BOT_TOKEN, "/sendPhoto"].join(""), { method: "POST", body: fd });
       } catch (e) {}
 
@@ -679,8 +687,7 @@
       delete selectedProofFiles[taskId]; saveState(); renderAll();
       showToast(state.lang === "ar" ? "✅ تم إرسال الصورة للمراجعة بنجاح!" : "✅ Screenshot sent for review!");
     }
-
-
+        
     
     function renderTaskCard(t, isMineTab = false) {
       const isAr = state.lang === "ar", isLinked = !!state.linkedAccounts[t.platform], isDone = isTaskDoneByMe(t);
@@ -783,7 +790,7 @@
       const total = Number((reward * slots).toFixed(1));
       if (Number(state.tm || 0) < total) { showToast(state.lang === "ar" ? "رصيد TM غير كافٍ" : "Insufficient TM"); return; }
 
-      const newTask = { id: Date.now(), platform: selectedPlatform, actionKey: selectedActionKey, title: fixedTitle, description: description, url, reward: Number(reward.toFixed(1)), totalSlots: slots, remaining: slots, status: "active", owner: uid };
+      const newTask = { id: Date.now(), platform: selectedPlatform, actionKey: selectedActionKey, title: fixedTitle, description: description, url, reward: Number(reward.toFixed(1)), totalSlots: slots, remaining: slots, status: "active", owner: uid, ownerLang: state.lang };
       state.tm = Number(((state.tm || 0) - total).toFixed(1)); sharedTasks.unshift(newTask);
       document.getElementById("newTaskDesc").value = ""; document.getElementById("newTaskUrl").value = "";
       toggleCreateBox(); saveState(); renderAll(); syncWithBjs("create", { task: newTask });
