@@ -597,20 +597,38 @@
     async function verifyTask(id) {
       const t = sharedTasks.find(x => x.id === id);
       if (!t || t.status !== "active" || t.remaining <= 0 || isTaskDoneByMe(t)) return;
-      if (!isTaskPendingVerify(id)) { showToast(state.lang === "ar" ? "اضغط انضم أولاً لإتمام المهمة" : "Tap Join first"); return; }
-      verifyingTaskId = id; renderAll();
-      const res = await syncWithBjs("verify", { taskId: id });
-      verifyingTaskId = null;
-      if (res && res.ok === true && res.verified === true) {
-        if (!state.completedTaskIds.includes(id)) state.completedTaskIds.push(id);
-        state.pendingVerifyIds = state.pendingVerifyIds.filter(x => x !== id);
-        saveState(); renderAll();
-        showToast(state.lang === "ar" ? "✅ تم التحقق! حصلت على +" + formatXY(t.reward) + " TM" : "✅ Verified! +" + formatXY(t.reward) + " TM");
-      } else {
-        renderAll();
-        showToast(t.actionKey === "channel_join" ? (state.lang === "ar" ? "❌ عذراً، لم تشترك في القناة بعد!" : "❌ Not joined channel!") : (state.lang === "ar" ? "❌ عذراً، لم تنضم إلى المجموعة بعد!" : "❌ Not joined group!"));
+      if (!isTaskPendingVerify(id)) { showToast(state.lang === "ar" ? "⚠️ اضغط على زر انضم أولاً لإتمام المهمة!" : "⚠️ Click Join first to complete the task!"); return; }
+
+      const runVerify = async () => {
+        verifyingTaskId = id; renderAll();
+        const res = await syncWithBjs("verify", { taskId: id });
+        verifyingTaskId = null;
+        if (res && res.ok === true && res.verified === true) {
+          if (!state.completedTaskIds.includes(id)) state.completedTaskIds.push(id);
+          state.pendingVerifyIds = state.pendingVerifyIds.filter(x => x !== id);
+          saveState(); renderAll();
+          showToast(state.lang === "ar" ? "✅ تم التحقق! حصلت على +" + formatXY(t.reward) + " TM" : "✅ Verified! You earned +" + formatXY(t.reward) + " TM");
+        } else {
+          renderAll();
+          showToast(t.actionKey === "channel_join" ? (state.lang === "ar" ? "❌ لم يتم العثور على اشتراكك في القناة بعد!" : "❌ Subscription not found yet!") : (state.lang === "ar" ? "❌ لم يتم إتمام المهمة بعد!" : "❌ Task not completed yet!"));
+        }
+      };
+
+      if (t.platform === "telegram") {
+        const msg = state.lang === "ar"
+          ? "⚠️ تنبيه هام: احتفظ بعضويتك هنا!\n\nإذا غادرت المجموعة أو القناة قبل مرور 7 أيام، فسيتم خصم المكافأة التي كسبتها من عملات TM تلقائياً.\n\n💡 لا تريد أن تراها في محادثاتك؟\nاكتم إشعاراتها وأرشفها بدلاً من المغادرة لتحتفظ بمكافأتك كاملة دون أي خصم.\n\nهل تريد المتابعة والتحقّق الآن؟"
+          : "⚠️ Important Notice: Keep your membership here!\n\nIf you leave the group or channel before 7 days, the TM coins reward you earned will be automatically deducted.\n\n💡 Don't want to see it in your chats?\nMute and archive it instead of leaving to keep your full reward without any deduction.\n\nDo you want to proceed and verify now?";
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (tg && typeof tg.showConfirm === "function") {
+          tg.showConfirm(msg, (ok) => { if (ok) runVerify(); });
+        } else if (window.confirm(msg)) {
+          runVerify();
+        }
+        return;
       }
+      runVerify();
     }
+    
 
     function triggerProofGallery(taskId) {
       if (!isTaskPendingVerify(taskId)) { showToast(state.lang === "ar" ? "⚠️ اضغط على زر فتح الرابط ونفّذ المهمة أولاً قبل رفع الإثبات!" : "⚠️ Open the link first!"); return; }
