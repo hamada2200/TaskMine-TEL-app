@@ -614,10 +614,12 @@
         }
       };
 
-      if (t.platform === "telegram") {
+           const pName = String(t.platform || "").toLowerCase();
+      const aKey = String(t.actionKey || "").toLowerCase();
+      if (pName.includes("tel") || pName === "tg" || aKey.includes("channel") || aKey.includes("group")) {
         const msg = state.lang === "ar"
-          ? "⚠️ تنبيه هام: احتفظ بعضويتك هنا!\n\nإذا غادرت المجموعة أو القناة قبل مرور 7 أيام، فسيتم خصم المكافأة التي كسبتها من عملات TM تلقائياً.\n\n💡 لا تريد أن تراها في محادثاتك؟\nاكتم إشعاراتها وأرشفها بدلاً من المغادرة لتحتفظ بمكافأتك كاملة دون أي خصم.\n\nهل تريد المتابعة والتحقّق الآن؟"
-          : "⚠️ Important Notice: Keep your membership here!\n\nIf you leave the group or channel before 7 days, the TM coins reward you earned will be automatically deducted.\n\n💡 Don't want to see it in your chats?\nMute and archive it instead of leaving to keep your full reward without any deduction.\n\nDo you want to proceed and verify now?";
+          ? "⚠️ تنبيه: احتفظ بعضويتك هنا! إذا غادرت قبل 7 أيام، فسيتم خصم المكافأة تلقائياً. لا تريد رؤيتها؟ اكتمها وأرشفها بدلاً من المغادرة لتحتفظ بمكافأتك. هل تريد التحقّق الآن؟"
+          : "⚠️ Notice: Keep your membership here! Leaving before 7 days will automatically deduct your reward. Don't want to see it? Mute and archive instead to keep your reward. Verify now?";
         const tg = window.Telegram && window.Telegram.WebApp;
         if (tg && typeof tg.showConfirm === "function") {
           tg.showConfirm(msg, (ok) => { if (ok) runVerify(); });
@@ -626,6 +628,7 @@
         }
         return;
       }
+ 
       runVerify();
     }
     
